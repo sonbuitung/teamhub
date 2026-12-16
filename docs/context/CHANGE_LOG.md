@@ -1,0 +1,17 @@
+# Change log
+
+| Ngày | Thay đổi | Kiểm tra |
+|---|---|---|
+| 2026-12-12 | Hoàn thiện Full-Stack TeamHub: sửa `framework.py` dispatch, thêm SQLAlchemy PostgreSQL/SQLite persistence, Redis Pub/Sub + cầu nối WebSocket, SMTP `.ics`, bộ lập lịch nhắc họp nền; nối toàn bộ Frontend (Auth/Google, i18n VI/EN, Thông báo live, Mã mời & RBAC, Kanban/List kéo-thả `@dnd-kit` + chi tiết & bình luận + cột tùy chỉnh, Chat nhóm/DM/reply/sửa/thu hồi/typing, Lịch Ngày/Tuần/Tháng + RSVP/`.ics`/kéo-thả deadline, Dashboard Tổng quan tiến độ) và `teamhub/docker-compose.yml` | 17/17 backend pytest pass; frontend typecheck/lint/Vitest/build pass; QA trực tiếp trên trình duyệt |
+| 2026-10-25 | Gom quy tắc ignore vào `.gitignore` gốc cho frontend và backend dự kiến; bỏ file riêng trong frontend, giữ env template và lockfile | Kiểm tra bằng `git check-ignore` với artifact và source/template đại diện |
+| 2026-10-25 | Viết README gốc về hiện trạng demo, setup/dev/build/preview; frontend README và index tham chiếu về hướng dẫn chung | Đối chiếu package scripts, lockfile, cấu trúc repo và môi trường Node/npm hiện tại |
+| 2026-10-25 | Dựng chế độ Danh sách từ Stitch; chuyển mode bằng URL, giữ task mới/từ khóa; thu nhóm, chọn checkbox, tạo đúng nhóm; sửa tràn cột tablet và focus | [Phạm vi](./WORKSPACE_SCREENS.md#che-do-danh-sach), [QA](../testing/FRONTEND.md#qa-danh-sach-cong-viec-2026-10-25) |
+| 2026-10-25 | Bo tròn hai ô nền logo, tách khoảng cách Team/Hub và căn giữa mỗi chữ trong ô tương ứng; bản trước lưu tại `assets/teamhub-logo-v2-square-background.png` | Kiểm tra ảnh trực tiếp; chỉnh bằng imagegen |
+| 2026-10-25 | Sửa `assets/teamhub-logo-v2.png`: nền chữ nhật cam sau Team, đen sau Hub; bản gốc lưu tại `assets/teamhub-logo-v2-before-background.png` | Kiểm tra ảnh trực tiếp; chỉnh bằng imagegen, giữ canvas 2172×724 |
+| 2026-10-25 | Dựng Lịch & Cuộc họp trực tiếp từ Stitch; card hẹp hiện tối thiểu, tooltip portal đủ thông tin khi hover/focus; form RHF và header action | [Phạm vi](./WORKSPACE_SCREENS.md), [QA lịch](../testing/FRONTEND.md#qa-lich-2026-10-25) |
+| 2026-10-25 | Cố định kích thước/font sidebar giữa các tab; thay toggle header bằng nút tròn mũi tên tại trung điểm đường biên; giữ trạng thái mở/thu khi điều hướng | 17 test shell/routing pass; lint/typecheck pass; [QA sidebar](../testing/FRONTEND.md#qa-sidebar-on-dinh) |
+| 2026-10-25 | Dựng Chat/Kanban từ HTML Stitch, bundle ảnh local, gửi tin demo, lọc/tạo thẻ RHF+Zod; bỏ kênh sidebar ngoài; canvas toàn chiều rộng | [Phạm vi](./WORKSPACE_SCREENS.md), [QA](../testing/FRONTEND.md#qa-chat-va-kanban) |
+| 2026-10-24 | Thêm lựa chọn Tất cả dự án; dựng trang danh mục theo Stitch, stats/filter/grid/list, local asset, form RHF+Zod, create/edit/delete trong store phiên | Xem [QA frontend](../testing/FRONTEND.md) |
+| 2026-10-24 | Đồng bộ shell Chat/Lịch với các trang dự án; thống nhất active/hover/focus tab; nút mở/thu sidebar 288/72px giữ trạng thái qua điều hướng | Xem [QA frontend](../testing/FRONTEND.md) |
+| 2026-10-24 | App shell theo HTML/screenshot MCP Stitch: sidebar quản trị/dự án, header search/actions, logo/icon/font/avatar, breadcrumb/page heading; thêm tìm kiếm local và dialog preview | Xem [QA frontend](../testing/FRONTEND.md) |
+| 2026-10-24 | Setup frontend React/TypeScript/Vite/Chakra; Obsidian Amber theo frontmatter; app shell, routes, hai project demo, trang design system dev | Xem [QA frontend](../testing/FRONTEND.md) |
