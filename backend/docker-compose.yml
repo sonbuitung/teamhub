@@ -1,0 +1,46 @@
+# Tác dụng của file: Khởi tạo cụm dịch vụ hạ tầng Backend độc lập bằng Docker Compose.
+# Bao gồm cơ sở dữ liệu PostgreSQL, bộ trung gian thông điệp Redis (Cache & Pub/Sub) và dịch vụ FastAPI Backend.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: teamhub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: teamhub
+      POSTGRES_PASSWORD: teamhub_secret
+      POSTGRES_DB: teamhub_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: teamhub-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: teamhub-backend
+    restart: unless-stopped
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://teamhub:teamhub_secret@postgres:5432/teamhub_db
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+
+volumes:
+  postgres_data:
+  redis_data:
