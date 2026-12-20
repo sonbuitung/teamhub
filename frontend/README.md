@@ -1,6 +1,6 @@
 # TeamHub frontend
 
-React + TypeScript + Vite + Chakra UI v3. Frontend demo, chưa có API/database.
+React 19 + TypeScript + Vite + Chakra UI v3 + TanStack Query. Kết nối Backend FastAPI (`/api/v1` & WebSocket) qua Vite/Nginx proxy.
 
 ## Setup và chạy
 
@@ -21,8 +21,7 @@ Chạy trong thư mục `frontend`:
 ## Quy ước
 
 - Alias `@/` trỏ tới `src/`; test đặt trong `src/test`.
-- Route mặc định `/projects`; các ID demo và hành vi danh mục xem [tài liệu danh mục](../docs/context/PROJECT_CATALOG.md).
+- Route mặc định `/projects` (bảo vệ bởi `RequireAuth`); chi tiết danh mục và RBAC xem [tài liệu danh mục](../docs/context/PROJECT_CATALOG.md).
 - `/projects/:projectId/{board,chat,calendar,overview}` dùng cùng app shell.
-- Chat/Kanban/Danh sách/Lịch theo Stitch; nguồn, tái sinh JSX/CSS và giới hạn demo ở [workspace](../docs/context/WORKSPACE_SCREENS.md).
-- Dữ liệu demo chỉnh sửa trong bộ nhớ của phiên, reset khi reload; điều hướng lưu trên URL.
+- Chi tiết màn hình Kanban/Danh sách/Chat/Lịch/Tổng quan xem [workspace](../docs/context/WORKSPACE_SCREENS.md).
 - Xem [kiến trúc](../docs/context/ARCHITECTURE.md), [design system](../docs/design/DESIGN.md) và [QA](../docs/testing/FRONTEND.md).

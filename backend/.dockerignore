@@ -1,0 +1,14 @@
+# Ignore local virtualenv, caches, SQLite dev DB, and env files from Docker build context.
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.sqlite3
+*.db
+.env
+.env.*
+!.env.example
+.git
