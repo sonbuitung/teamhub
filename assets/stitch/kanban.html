@@ -1,0 +1,578 @@
+<!DOCTYPE html><html class="dark" lang="vi" style=""><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"dark-bg":"#0B0F17","dark-surface":"#111827","dark-card":"#18202F","dark-border":"#262D3D","primary-amber":"#F59E0B","primary-amber-hover":"#D97706","text-primary":"#F3F4F6","text-secondary":"#9CA3AF","text-muted":"#6B7280"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"margin-desktop":"2rem","gutter-desktop":"1.5rem","space-sm":"0.5rem","space-md":"0.75rem","margin":"1rem","space-xs":"0.25rem","gutter":"1rem","space-lg":"1.25rem","space-xl":"2rem"},"fontFamily":{"body-md":["Inter"],"headline-lg":["Plus Jakarta Sans"],"body-lg":["Inter"],"headline-md":["Plus Jakarta Sans"],"code":["JetBrains Mono"],"headline-lg-mobile":["Plus Jakarta Sans"],"display-hero":["Plus Jakarta Sans"],"label-sm":["Inter"],"headline-sm":["Plus Jakarta Sans"],"label-md":["Inter"],"body-sm":["Inter"]},"fontSize":{"body-md":["14px",{"lineHeight":"22px","fontWeight":"400"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-lg":["16px",{"lineHeight":"26px","letterSpacing":"-0.005em","fontWeight":"400"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.015em","fontWeight":"700"}],"code":["12px",{"lineHeight":"18px","fontWeight":"500"}],"headline-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.015em","fontWeight":"700"}],"display-hero":["48px",{"lineHeight":"56px","letterSpacing":"-0.03em","fontWeight":"800"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"600"}],"headline-sm":["16px",{"lineHeight":"24px","letterSpacing":"-0.01em","fontWeight":"600"}],"label-md":["13px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}]}}}}</script></head><body class="bg-[#0B0F17] font-body-md text-[#F3F4F6] antialiased"><aside class="fixed left-0 top-0 h-full w-72 bg-[#111827] border-r border-[#262D3D] z-50 flex flex-col justify-between overflow-y-auto"><div class="flex flex-col"><div class="h-16 px-space-lg flex items-center gap-space-md border-b border-[#262D3D]"><div class="flex items-center gap-space-md"><div class="flex items-center tracking-tight text-sm font-bold shadow-sm"><span class="bg-[#F59E0B] text-[#0B0F17] px-2 py-0.5 rounded-l-md font-bold">Team</span><span class="bg-[#0B0F17] text-[#F3F4F6] border border-[#262D3D] border-l-0 px-2 py-0.5 rounded-r-md font-bold">Hub</span></div><div class="flex flex-col"><span class="font-label-sm text-[11px] text-[#9CA3AF] font-medium">Workspace Pro</span></div></div></div><div class="p-space-md"><button class="w-full flex items-center justify-between p-space-sm bg-[#18202F] rounded-lg border border-[#262D3D] hover:border-[#F59E0B]/50 transition-colors group"><div class="flex items-center gap-space-sm min-w-0"><div class="w-7 h-7 rounded-lg bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center font-bold text-xs shrink-0">KT</div><div class="text-left truncate"><p class="font-label-md text-label-md font-semibold text-[#F3F4F6] truncate">KTPM - Bài tập lớn HK2</p><p class="font-label-sm text-label-sm text-[#9CA3AF]">12 thành viên</p></div></div><span class="material-symbols-outlined text-[#9CA3AF] group-hover:text-[#F3F4F6] text-lg shrink-0">unfold_more</span></button></div><div class="px-space-md"><p class="px-space-sm py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-[#6B7280] font-semibold">Điều hướng chính</p><nav class="flex flex-col gap-space-xs"><a aria-current="page" class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg bg-[#F59E0B] text-[#0B0F17] font-semibold shadow-sm transition-all" data-path="kanban-board" href="#"><span class="material-symbols-outlined text-xl">view_kanban</span><span class="font-label-md text-label-md flex-1">Bảng công việc</span><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded-full bg-[#0B0F17]/20 text-[#0B0F17] font-bold">14</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-all group" data-path="team-chat" href="#"><span class="material-symbols-outlined text-xl group-hover:text-[#F59E0B] transition-colors">chat</span><span class="font-label-md text-label-md flex-1">Trò chuyện nhóm</span><span class="w-2 h-2 rounded-full bg-[#F59E0B]"></span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-all group" data-path="calendar-and-meetings" href="#"><span class="material-symbols-outlined text-xl group-hover:text-[#F59E0B] transition-colors">calendar_month</span><span class="font-label-md text-label-md flex-1">Lịch &amp; Cuộc họp</span></a><a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-all group" data-path="dashboard-and-insights" href="#"><span class="material-symbols-outlined text-xl group-hover:text-[#F59E0B] transition-colors">insights</span><span class="font-label-md text-label-md flex-1">Tổng quan dự án</span></a></nav></div><div class="px-space-md mt-space-md"><div class="flex flex-col gap-space-xs mt-1"></div></div><div class="px-space-md mt-space-md"><div class="flex flex-col gap-space-xs mt-1"></div></div></div><div class="p-space-md border-t border-[#262D3D] flex flex-col gap-space-md bg-[#111827]"><button class="w-full flex items-center justify-center gap-space-sm py-space-sm px-space-md rounded-lg bg-[#18202F] border border-[#262D3D] text-[#F3F4F6] hover:bg-[#262D3D] hover:border-[#F59E0B]/50 transition-colors font-label-md text-label-md font-semibold"><span class="material-symbols-outlined text-base text-[#F59E0B]">person_add</span><span class="">Mời thành viên</span></button><div class="flex items-center justify-between pt-space-xs text-[#9CA3AF]"><a class="flex items-center gap-space-sm hover:text-[#F3F4F6] transition-colors py-1" data-path="workspace-settings" href="#"><span class="material-symbols-outlined text-lg">settings</span><span class="font-label-md text-label-md">Cài đặt không gian</span></a><a class="hover:text-[#F3F4F6] transition-colors p-1" data-path="help-center" href="#"><span class="material-symbols-outlined text-lg">help</span></a></div></div></aside><div class="pl-72"><header class="fixed top-0 left-72 right-0 h-16 bg-[#111827]/90 backdrop-blur-xl border-b border-[#262D3D] z-40 flex items-center justify-between px-space-xl"><div class="flex items-center gap-space-lg flex-1 max-w-xl"><div class="relative w-full"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] text-lg pointer-events-none">search</span><input class="w-full pl-10 pr-12 py-2 text-body-sm font-body-sm bg-[#18202F] border border-[#262D3D] rounded-lg focus:outline-none focus:border-[#F59E0B] text-[#F3F4F6] placeholder:text-[#6B7280] transition-colors" placeholder="Tìm kiếm công việc, tin nhắn, tài liệu..." type="text"><kbd class="absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-code bg-[#111827] text-[#9CA3AF] rounded border border-[#262D3D]">⌘K</kbd></div></div><div class="flex items-center gap-space-md"><button class="flex items-center gap-space-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] px-space-md py-2 rounded-lg font-label-md text-label-md font-bold shadow-sm transition-all" id="btn-quick-add-header"><span class="material-symbols-outlined text-base font-bold">add</span><span class="">Tạo mới</span></button><div class="h-6 w-px bg-[#262D3D] mx-space-xs"></div><button class="relative p-2 rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-colors"><span class="material-symbols-outlined text-xl">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 bg-[#F59E0B] rounded-full ring-2 ring-[#111827]"></span></button><button class="relative flex items-center gap-space-sm pl-1 pr-1.5 py-1 rounded-full hover:bg-[#18202F] transition-colors"><div class="relative"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-[#262D3D]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAfI3c1JPLBJpUuRRyqi4fDWAENMwTtDzXTYc8F9Oq1T-yvDVvwGf6MKgn4INAQ-dk_-vmIFYeKJc6IxZvMg-92_eVnZrt-zxbvkmc5qOOyAYnG_O1HjxXSDuO5ZrbX7TjGfCNAEElvRfGOvvWEtIIoYDs7iOfSmxrk_lRc8bqvXQppsImLsMjYtAmmQU2jFK70u64ECgKTS1pdea7NIFlwJ-3pGW4KCEHi35ZyCwxHC_l-WvasiX5YLA"><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#111827]"></span></div><span class="material-symbols-outlined text-[#9CA3AF] text-sm">expand_more</span></button></div></header><main class="w-full pt-16 bg-[#0B0F17] min-h-screen"><div class="flex flex-col w-full">
+<!-- Board Header & Meta Context -->
+<div class="bg-[#111827] px-space-xl py-space-lg flex flex-col gap-space-lg border-b border-[#262D3D]">
+<!-- Row 1: Breadcrumb, Project Identity & Quick Actions -->
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-1 min-w-0">
+<div class="flex items-center gap-space-xs text-[#9CA3AF] font-label-sm text-label-sm">
+<span class="">KTPM - Nhóm 04</span>
+<span class="material-symbols-outlined text-sm text-[#6B7280]">chevron_right</span>
+<span class="">Sprint 3 Backlog</span>
+<span class="material-symbols-outlined text-sm text-[#6B7280]">chevron_right</span>
+<span class="text-[#F3F4F6] font-semibold">Kanban Board</span>
+</div>
+<div class="flex items-center gap-space-md">
+<h1 class="font-headline-md text-headline-md text-[#F3F4F6] tracking-tight font-bold">
+            Bài tập lớn - Ứng dụng Di động E-commerce
+          </h1>
+<span class="px-2.5 py-0.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] font-label-sm text-label-sm font-semibold flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+            Hạn chót: 28 Th05
+          </span>
+</div>
+</div>
+<!-- Action Cluster: View Switcher, Avatars & Primary Action -->
+<div class="flex items-center gap-space-md flex-wrap">
+<!-- View Toggle Buttons -->
+<div class="flex items-center p-1 bg-[#0B0F17] border border-[#262D3D] rounded-lg">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#18202F] text-[#F3F4F6] font-label-md text-label-md font-semibold transition-all">
+<span class="material-symbols-outlined text-base text-[#F59E0B]">view_kanban</span>
+<span class="">Bảng</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[#9CA3AF] hover:text-[#F3F4F6] font-label-md text-label-md font-medium transition-all">
+<span class="material-symbols-outlined text-base">format_list_bulleted</span>
+<span class="">Danh sách</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[#9CA3AF] hover:text-[#F3F4F6] font-label-md text-label-md font-medium transition-all">
+<span class="material-symbols-outlined text-base">timeline</span>
+<span class="">Tiến độ (Gantt)</span>
+</button>
+</div>
+<!-- Live Collaborators Avatars -->
+<div class="flex items-center pl-2">
+<div class="flex -space-x-2 overflow-hidden items-center">
+<div class="relative group cursor-pointer" title="Lê Minh Triết (Team Lead)">
+<img class="w-8 h-8 rounded-full object-cover ring-2 ring-[#111827]" data-alt="Chân dung nam sinh viên công nghệ thông tin trẻ tuổi, kính mắt hiện đại" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD03xZt9ZGT43ta0A704E2wQz1oeRNHcmXVnVEgycU5HGxPHpnInexh_mQKG31wdEcbH11OPb1TPRrvKKiFYyglt2IDqQ95ztcBvv6mNX766Zlth0k-iuO3pG48-qaz0eE-fUmJPZYfCDvQJb_pV646tSklpMKJ9bqCbDcvjrZoePt7JFokf39_wZGFpDPDuzuGH586SxXHMMqETwbKHInPk469P5npXHrtRAU-kJH3SmAJCJm7NB8-7g">
+<span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-[#111827]"></span>
+</div>
+<div class="relative group cursor-pointer" title="Nguyễn Thảo Vy (UI Designer)">
+<img class="w-8 h-8 rounded-full object-cover ring-2 ring-[#111827]" data-alt="Chân dung nữ sinh viên thiết kế đồ họa trẻ tuổi" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDBcNfy8-5ZHpA53chNow5iRS0kXOYZYIwzwm6XoJ_CBs7RzuXakaO2RkTCJHpCxNXHrah5IxU4blM8bsjvWIEUzxOQ9pVII_AkccuKulCu4yWrMcLcArulC3Jz0WuUOx5LGIWrKmiXpV7MRNhQM4B0irLa2uJnZq41ST9jjjaPs1IWuYijK5SjEwK7g_w84-N0a-2m9yxFYnTLRLWYxKTm02f7IvCMdIxHBF3ClaT28lGZ9zoiCoTJJw">
+<span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-[#111827]"></span>
+</div>
+<div class="relative group cursor-pointer" title="Trần Đăng Khoa (Backend Developer)">
+<img class="w-8 h-8 rounded-full object-cover ring-2 ring-[#111827]" data-alt="Chân dung kỹ sư phần mềm trẻ tuổi Việt Nam mỉm cười nhẹ" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBMtDHswBTbRZ4FWEn11zRc-v7ttJiImA8QLLhXinmilH2QtMY-nCCFFjskazDRNvwVLUyYfWRwOuJmhFgmgwLTnxckwyDvX01MrLIPi-R2OaD2TREW4Y4EP5TfwcQxyWl1PO7-k67X0Kaz2JqEt2jjd8SLzmc4jUvuNQtQqUMS7tGPlmlEiTGC8fwbwS9u3H2K8IytwmC-Y_a38C7P6lTtI-c5cVYy22r5Zw6TTMyAoK-_4My_NQTSng">
+<span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#F59E0B] ring-2 ring-[#111827]"></span>
+</div>
+<div class="relative group cursor-pointer" title="Đặng Hoàng Phúc (QA Engineer)">
+<div class="w-8 h-8 rounded-full bg-sky-950 text-sky-400 border border-sky-800/40 flex items-center justify-center font-label-sm text-label-sm font-bold ring-2 ring-[#111827]">
+                HP
+              </div>
+</div>
+<div class="w-8 h-8 rounded-full bg-[#18202F] text-[#9CA3AF] border border-[#262D3D] flex items-center justify-center font-label-sm text-label-sm font-semibold ring-2 ring-[#111827] cursor-pointer hover:text-[#F3F4F6] transition-colors">
+              +5
+            </div>
+</div>
+</div>
+<!-- Add Card Button (Solid Amber Accent) -->
+<button class="flex items-center gap-space-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] px-space-lg py-2 rounded-lg font-label-md text-label-md font-bold shadow-md shadow-[#F59E0B]/10 transition-all active:scale-95" id="btn-quick-add">
+<span class="material-symbols-outlined text-base font-bold">add</span>
+<span class="">Thêm việc mới</span>
+</button>
+</div>
+</div>
+<!-- Row 2: Filters & Search Sub-bar -->
+<div class="flex flex-wrap items-center justify-between gap-space-md pt-space-xs">
+<div class="flex flex-wrap items-center gap-space-sm flex-1">
+<!-- Quick Search In-board -->
+<div class="relative min-w-[220px]">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] text-base pointer-events-none">filter_alt</span>
+<input class="w-full pl-8 pr-3 py-1.5 text-body-sm font-body-sm bg-[#18202F] border border-[#262D3D] rounded-md focus:outline-none focus:border-[#F59E0B] text-[#F3F4F6] placeholder:text-[#6B7280] transition-all" placeholder="Lọc theo từ khóa..." type="text">
+</div>
+<!-- Filter Pills Dropdowns -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#18202F] hover:bg-[#262D3D] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#262D3D] font-label-sm text-label-sm font-medium transition-colors">
+<span class="material-symbols-outlined text-base text-[#6B7280]">person</span>
+<span class="">Thành viên: Tất cả</span>
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#18202F] hover:bg-[#262D3D] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#262D3D] font-label-sm text-label-sm font-medium transition-colors">
+<span class="material-symbols-outlined text-base text-[#6B7280]">flag</span>
+<span class="">Độ ưu tiên</span>
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#18202F] hover:bg-[#262D3D] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#262D3D] font-label-sm text-label-sm font-medium transition-colors">
+<span class="material-symbols-outlined text-base text-[#6B7280]">label</span>
+<span class="">Nhãn thẻ</span>
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#F59E0B]/10 border border-[#F59E0B]/30 text-[#F59E0B] font-label-sm text-label-sm font-semibold transition-colors">
+<span class="material-symbols-outlined text-base">alarm</span>
+<span class="">Hạn trong tuần (4)</span>
+</button>
+<button class="p-1.5 rounded-md hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] border border-transparent hover:border-[#262D3D] transition-colors" title="Đặt lại bộ lọc">
+<span class="material-symbols-outlined text-base">restart_alt</span>
+</button>
+</div>
+<!-- Sprint Velocity & Health Insight Pill -->
+<div class="flex items-center gap-space-md text-[#9CA3AF] font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="">Tiến độ Sprint 3: <strong class="text-[#F3F4F6] font-code">62%</strong></span>
+</div>
+<div class="w-24 h-1.5 bg-[#0B0F17] border border-[#262D3D] rounded-full overflow-hidden">
+<div class="bg-[#F59E0B] h-full rounded-full" style="width: 62%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Kanban Workspace Area -->
+<div class="p-space-xl overflow-x-auto min-h-[calc(100vh-14rem)]">
+<!-- 4 Responsive Columns Layout Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-lg items-start min-w-[1080px]">
+<!-- ============================================== -->
+<!-- COLUMN 1: CẦN LÀM (TO DO) -->
+<!-- ============================================== -->
+<div class="flex flex-col bg-[#111827] border border-[#262D3D] rounded-xl p-space-md shadow-sm">
+<!-- Column Header -->
+<div class="flex items-center justify-between mb-space-md px-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#6B7280]"></span>
+<h2 class="font-headline-sm text-sm text-[#F3F4F6] font-semibold">Cần làm</h2>
+<span class="px-2 py-0.5 rounded-full bg-[#18202F] border border-[#262D3D] text-[#9CA3AF] font-label-sm text-[11px] font-semibold">5</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] transition-colors">
+<span class="material-symbols-outlined text-base">more_horiz</span>
+</button>
+<button class="p-1 rounded hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] transition-colors" title="Thêm thẻ">
+<span class="material-symbols-outlined text-base">add</span>
+</button>
+</div>
+</div>
+<!-- Task List Items (Clean Linear style) -->
+<div class="flex flex-col gap-2.5">
+<!-- Card 1.1 -->
+<div class="group bg-[#18202F] hover:bg-[#1f293d] border border-[#262D3D] hover:border-[#F59E0B]/40 rounded-lg p-3.5 shadow-sm transition-all cursor-pointer flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-sky-950/60 text-sky-400 border border-sky-800/40">
+                UI/UX Research
+              </span>
+<span class="text-[#6B7280] group-hover:text-[#9CA3AF] text-xs font-code">#102</span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#F3F4F6] leading-snug group-hover:text-[#F59E0B] transition-colors">
+              Khảo sát nhu cầu người dùng &amp; phác thảo Wireframe v1
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<div class="flex items-center gap-1 text-red-400 font-label-sm text-[11px]">
+<span class="material-symbols-outlined text-xs">schedule</span>
+<span class="">Mai, 18:00</span>
+</div>
+<img class="w-5 h-5 rounded-full object-cover ring-1 ring-[#262D3D]" data-alt="Chân dung nhà thiết kế trẻ" src="https://lh3.googleusercontent.com/aida-public/AB6AXuADa1nGllD6aEpgjcf8IG9PA7R8yFuYcS14bEBdbpbRIjR6Sl-t1EDBWcL0Xvo_esc3Qnafn9uKAv_3LOayV0Tu62eSOF73ZzES-_C5ng9Mntb0JsVmKYsen1sP0ABVbI4n7qfhx6hkGnttuQfCBqYr--S24J15-c4B7Svh6iXtS4KdZDqRRAbralv4lLU5sy_EowrnW4Q812o8JS43gfItaKM4h2sfukKjfRnOta7-chenGTgX_hoFWw" title="Nguyễn Thảo Vy">
+</div>
+</div>
+<!-- Card 1.2 -->
+<div class="group bg-[#18202F] hover:bg-[#1f293d] border border-[#262D3D] hover:border-[#F59E0B]/40 rounded-lg p-3.5 shadow-sm transition-all cursor-pointer flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-[#111827] text-[#9CA3AF] border border-[#262D3D]">
+                Tài liệu &amp; SRS
+              </span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-label-sm font-semibold text-red-400 bg-red-950/60 border border-red-800/40">
+                Khẩn cấp
+              </span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#F3F4F6] leading-snug group-hover:text-[#F59E0B] transition-colors">
+              Đặc tả yêu cầu phần mềm chi tiết (Software SRS)
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<div class="flex items-center gap-1 text-[#F59E0B] font-label-sm text-[11px]">
+<span class="material-symbols-outlined text-xs">calendar_today</span>
+<span class="">24 Th05</span>
+</div>
+<div class="w-5 h-5 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/40 flex items-center justify-center font-label-sm text-[9px] font-bold">
+                LT
+              </div>
+</div>
+</div>
+<!-- Card 1.3 -->
+<div class="group bg-[#18202F] hover:bg-[#1f293d] border border-[#262D3D] hover:border-[#F59E0B]/40 rounded-lg p-3.5 shadow-sm transition-all cursor-pointer flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-amber-950/50 text-[#F59E0B] border border-[#F59E0B]/30">
+                Database Schema
+              </span>
+<span class="text-[#6B7280] group-hover:text-[#9CA3AF] text-xs font-code">#104</span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#F3F4F6] leading-snug group-hover:text-[#F59E0B] transition-colors">
+              Thiết kế Entity Relationship Diagram (ERD) PostgreSQL
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<div class="flex items-center gap-1 text-[#9CA3AF] font-label-sm text-[11px]">
+<span class="material-symbols-outlined text-xs">schedule</span>
+<span class="">26 Th05</span>
+</div>
+<img class="w-5 h-5 rounded-full object-cover ring-1 ring-[#262D3D]" data-alt="Chân dung lập trình viên cơ sở dữ liệu trẻ tuổi" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCFfrSCFHB8Rc-nZ8blca97WJm1WMF1xKnEjoPKnZXsG_bzaW7aX05ZlHHqRtLO_BO6Mk2Warq6dI8iVANotARqlzvay7vmJd3rcta5lvtnfgaD1KrCWV14rPJoOCFmlUT2BFSWJcUzCl58y7nd35RkhPNKkRoTtqB3o00AMJhm-HBnQhTxQ8H3IwCITOchRrKefn14mIHEFxA_wszpJaepAFLPR_4jpwcHv7A1GtDJN85PV4cFetmcVg" title="Trần Đăng Khoa">
+</div>
+</div>
+<!-- Quick append button -->
+<button class="w-full py-2 px-3 rounded-lg border border-dashed border-[#262D3D] hover:border-[#F59E0B]/50 hover:bg-[#18202F] text-[#9CA3AF] hover:text-[#F3F4F6] font-label-sm text-label-sm font-medium flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-base">add</span>
+<span class="">Thêm việc</span>
+</button>
+</div>
+</div>
+<!-- ============================================== -->
+<!-- COLUMN 2: ĐANG THỰC HIỆN (IN PROGRESS) -->
+<!-- ============================================== -->
+<div class="flex flex-col bg-[#111827] border border-[#262D3D] rounded-xl p-space-md shadow-sm">
+<!-- Column Header -->
+<div class="flex items-center justify-between mb-space-md px-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
+<h2 class="font-headline-sm text-sm text-[#F3F4F6] font-semibold">Đang thực hiện</h2>
+<span class="px-2 py-0.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] font-label-sm text-[11px] font-bold">3</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] transition-colors">
+<span class="material-symbols-outlined text-base">more_horiz</span>
+</button>
+<button class="p-1 rounded hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] transition-colors" title="Thêm việc">
+<span class="material-symbols-outlined text-base">add</span>
+</button>
+</div>
+</div>
+<!-- Task List Items (Clean Linear style) -->
+<div class="flex flex-col gap-2.5">
+<!-- Card 2.1 -->
+<div class="group bg-[#18202F] hover:bg-[#1f293d] border border-[#262D3D] hover:border-[#F59E0B]/40 rounded-lg p-3.5 shadow-sm transition-all cursor-pointer flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-amber-950/40 text-amber-300 border border-amber-800/30">
+                Mobile Dev (Flutter)
+              </span>
+<span class="text-[#F59E0B] text-xs font-code font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B] animate-pulse"></span> 75%
+              </span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#F3F4F6] leading-snug group-hover:text-[#F59E0B] transition-colors">
+              Xây dựng màn hình Giỏ hàng &amp; Thanh toán một chạm (Checkout)
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<div class="flex items-center gap-1 text-[#F59E0B] font-label-sm text-[11px]">
+<span class="material-symbols-outlined text-xs">schedule</span>
+<span class="">Hôm nay, 21:00</span>
+</div>
+<div class="flex -space-x-1.5 overflow-hidden">
+<img class="w-5 h-5 rounded-full object-cover ring-1 ring-[#18202F]" data-alt="Chân dung lập trình viên mobile" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBjgIso8S4bqrBbXfph_Fa8xt_cPdjec4fRe29CfKIt5nrOJq7rpIY3kEvBuP5b49QuG6ijZR64lKEIPLr2HSzXnNxR3-gWK1qU46DH3qFKnxh7eowEvmKsElXZNVicaqYLEy1jjMUoI1RQ43OKHI5Clf_We4ObSU674lXn2OZqhbhDYCL-8H-x4kMSe3gUEYf6cewzxbixczvmiCT1gwzhDee5tBl007H7wfcNznpNZP1fY3ZTOKpVbg">
+<img class="w-5 h-5 rounded-full object-cover ring-1 ring-[#18202F]" data-alt="Chân dung tester" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnq9SsggiOErb-_SAk0fnlGTzR6vEiJTJ-4SUM6qFCWpSLN86dUhykbKfVgJz0Tk_oVGRfSjydqI3bGmIyLeudbgMlEBVgj3CrVBN0LsjLe7P6epvXGp3Fp13DW7tGyJQok9ZdqyTu63gxToAAdblenzcsE8SI-C1zjA2vgS88Mf7E4KDuu754mMt65pOPahKZyvqm3i7MzsLgjcG4ft_K14NLSQqRT5Kj0p3A-0x5mDb7rnHe6FO_Iw">
+</div>
+</div>
+</div>
+<!-- Card 2.2 -->
+<div class="group bg-[#18202F] hover:bg-[#1f293d] border border-[#262D3D] hover:border-[#F59E0B]/40 rounded-lg p-3.5 shadow-sm transition-all cursor-pointer flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-sky-950/60 text-sky-400 border border-sky-800/40">
+                Backend API
+              </span>
+<span class="text-[#6B7280] group-hover:text-[#9CA3AF] text-xs font-code">#108</span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#F3F4F6] leading-snug group-hover:text-[#F59E0B] transition-colors">
+              Tích hợp Cổng thanh toán VNPay Sandbox &amp; ZaloPay QR
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<div class="flex items-center gap-1 text-[#9CA3AF] font-label-sm text-[11px]">
+<span class="material-symbols-outlined text-xs">calendar_month</span>
+<span class="">25 Th05</span>
+</div>
+<div class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-400 border border-sky-500/40 flex items-center justify-center font-label-sm text-[9px] font-bold">
+                DK
+              </div>
+</div>
+</div>
+<!-- Card 2.3 -->
+<div class="group bg-[#18202F] hover:bg-[#1f293d] border border-[#262D3D] hover:border-[#F59E0B]/40 rounded-lg p-3.5 shadow-sm transition-all cursor-pointer flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-[#111827] text-[#9CA3AF] border border-[#262D3D]">
+                DevOps / Infra
+              </span>
+<span class="text-[#6B7280] group-hover:text-[#9CA3AF] text-xs font-code">#110</span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#F3F4F6] leading-snug group-hover:text-[#F59E0B] transition-colors">
+              Cấu hình Docker Compose &amp; CI/CD Pipeline GitHub Actions
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<div class="flex items-center gap-1 text-[#F59E0B] font-label-sm text-[11px]">
+<span class="material-symbols-outlined text-xs">alarm</span>
+<span class="">Còn 2 ngày</span>
+</div>
+<div class="w-5 h-5 rounded-full bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/40 flex items-center justify-center font-label-sm text-[9px] font-bold">
+                HP
+              </div>
+</div>
+</div>
+<!-- Quick append button -->
+<button class="w-full py-2 px-3 rounded-lg border border-dashed border-[#262D3D] hover:border-[#F59E0B]/50 hover:bg-[#18202F] text-[#9CA3AF] hover:text-[#F3F4F6] font-label-sm text-label-sm font-medium flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-base">add</span>
+<span class="">Thêm việc</span>
+</button>
+</div>
+</div>
+<!-- ============================================== -->
+<!-- COLUMN 3: REVIEW & QA -->
+<!-- ============================================== -->
+<div class="flex flex-col bg-[#111827] border border-[#262D3D] rounded-xl p-space-md shadow-sm">
+<!-- Column Header -->
+<div class="flex items-center justify-between mb-space-md px-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+<h2 class="font-headline-sm text-sm text-[#F3F4F6] font-semibold">Review &amp; QA</h2>
+<span class="px-2 py-0.5 rounded-full bg-sky-950/60 border border-sky-800/40 text-sky-400 font-label-sm text-[11px] font-bold">2</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] transition-colors">
+<span class="material-symbols-outlined text-base">more_horiz</span>
+</button>
+<button class="p-1 rounded hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] transition-colors" title="Thêm việc">
+<span class="material-symbols-outlined text-base">add</span>
+</button>
+</div>
+</div>
+<!-- Task List Items (Clean Linear style) -->
+<div class="flex flex-col gap-2.5">
+<!-- Card 3.1 -->
+<div class="group bg-[#18202F] hover:bg-[#1f293d] border border-[#262D3D] hover:border-[#F59E0B]/40 rounded-lg p-3.5 shadow-sm transition-all cursor-pointer flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-sky-950/60 text-sky-400 border border-sky-800/40 flex items-center gap-1">
+<span class="material-symbols-outlined text-[11px]">merge_type</span> PR #24
+              </span>
+<span class="text-emerald-400 text-xs font-code flex items-center gap-0.5">
+<span class="material-symbols-outlined text-xs">verified</span> Pass
+              </span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#F3F4F6] leading-snug group-hover:text-[#F59E0B] transition-colors">
+              API Xác thực người dùng qua OTP SMS &amp; Refresh Token
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<span class="font-label-sm text-[11px] text-[#9CA3AF] flex items-center gap-1">
+<span class="material-symbols-outlined text-xs text-[#F59E0B]">rate_review</span> Chờ duyệt
+              </span>
+<img class="w-5 h-5 rounded-full object-cover ring-1 ring-[#262D3D]" data-alt="Chân dung kỹ sư test" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCwSOR2elxNGZ3bBmLhpwaluG5LxdbcXYKlN9ZMTLfkpDjrvStF0Y7U4JpG28B5Lrf0YQDp-iCIpfilsC08CVagFqyDyKse-EmEAJDOOtrCfr0tF6334cD2zCikgBQ8ZNWxY49QyA-ow5mpV-8CMURQMAsL27SoIb8jjQk7rdtPA8_gerTuX8rAeqWU-AJ-veLVAsXlEdPQNb3wJYUd4C7hFtKj76dCyFd8yzyPCHud7WT_FpS7NTPu2g">
+</div>
+</div>
+<!-- Card 3.2 -->
+<div class="group bg-[#18202F] hover:bg-[#1f293d] border border-[#262D3D] hover:border-[#F59E0B]/40 rounded-lg p-3.5 shadow-sm transition-all cursor-pointer flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-[#111827] text-[#9CA3AF] border border-[#262D3D]">
+                UI Testing
+              </span>
+<span class="px-1.5 py-0.5 rounded text-[10px] font-label-sm font-semibold text-red-400 bg-red-950/60 border border-red-800/40">
+                1 Bug tồn
+              </span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#F3F4F6] leading-snug group-hover:text-[#F59E0B] transition-colors">
+              Kiểm thử giao diện Responsive trên iPhone 15 &amp; Pixel 8
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<div class="flex items-center gap-1 text-[#9CA3AF] font-label-sm text-[11px]">
+<span class="material-symbols-outlined text-xs">schedule</span>
+<span class="">Hôm nay</span>
+</div>
+<div class="w-5 h-5 rounded-full bg-[#111827] text-[#F3F4F6] border border-[#262D3D] font-label-sm text-[9px] font-bold flex items-center justify-center">
+                TV
+              </div>
+</div>
+</div>
+<!-- Quick append button -->
+<button class="w-full py-2 px-3 rounded-lg border border-dashed border-[#262D3D] hover:border-[#F59E0B]/50 hover:bg-[#18202F] text-[#9CA3AF] hover:text-[#F3F4F6] font-label-sm text-label-sm font-medium flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-base">add</span>
+<span class="">Thêm việc</span>
+</button>
+</div>
+</div>
+<!-- ============================================== -->
+<!-- COLUMN 4: HOÀN THÀNH (DONE) -->
+<!-- ============================================== -->
+<div class="flex flex-col bg-[#111827] border border-[#262D3D] rounded-xl p-space-md shadow-sm">
+<!-- Column Header -->
+<div class="flex items-center justify-between mb-space-md px-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+<h2 class="font-headline-sm text-sm text-[#F3F4F6] font-semibold">Hoàn thành</h2>
+<span class="px-2 py-0.5 rounded-full bg-emerald-950/60 border border-emerald-800/40 text-emerald-400 font-label-sm text-[11px] font-bold">8</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 rounded hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] transition-colors">
+<span class="material-symbols-outlined text-base">more_horiz</span>
+</button>
+<button class="p-1 rounded hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] transition-colors" title="Thêm việc">
+<span class="material-symbols-outlined text-base">add</span>
+</button>
+</div>
+</div>
+<!-- Task List Items (Clean Linear style) -->
+<div class="flex flex-col gap-2.5">
+<!-- Card 4.1 -->
+<div class="group bg-[#18202F]/60 hover:bg-[#18202F] border border-[#262D3D] rounded-lg p-3.5 shadow-xs transition-all cursor-pointer flex flex-col gap-2.5 opacity-80 hover:opacity-100">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/40 flex items-center gap-1">
+<span class="material-symbols-outlined text-[11px]">check_circle</span> Đã duyệt
+              </span>
+<span class="material-symbols-outlined text-emerald-400 text-sm">task_alt</span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#9CA3AF] line-through leading-snug">
+              Thiết lập Repository GitHub &amp; Quy chuẩn đặt tên Branch Gitflow
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<span class="font-label-sm text-[11px] text-[#6B7280]">18 Th05</span>
+<img class="w-5 h-5 rounded-full object-cover ring-1 ring-[#262D3D] opacity-75" data-alt="Chân dung bạn nam trưởng nhóm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC0Bx_fn0OHFDwVutwaT2LIR1QmGfyZa2sFZ6WlOpBA1XNtKw05fMzL-9gU7z4VIp3KJy6NXHCPnydfgvs9nW_Fds3eb6YstPuSjcqxfd4946RH5Az3HLrK0ZPx_-4oHrulJGry3JVYq4AflvxxM-iT7S1PrG4pniEUL1e8Zwfi1x_E8UqYucCsiGzM8CxriaC4SCbCv1e8PjIZvBo_fc52xyaPucTVvzobMr0jcBHmGMFKRvWk0oNj7A" title="Lê Minh Triết">
+</div>
+</div>
+<!-- Card 4.2 -->
+<div class="group bg-[#18202F]/60 hover:bg-[#18202F] border border-[#262D3D] rounded-lg p-3.5 shadow-xs transition-all cursor-pointer flex flex-col gap-2.5 opacity-80 hover:opacity-100">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/40 flex items-center gap-1">
+<span class="material-symbols-outlined text-[11px]">check_circle</span> Đã nộp
+              </span>
+<span class="material-symbols-outlined text-emerald-400 text-sm">task_alt</span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#9CA3AF] line-through leading-snug">
+              Báo cáo Đề cương chi tiết Bài tập lớn HK2
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<span class="font-label-sm text-[11px] text-[#6B7280]">20 Th05</span>
+<div class="w-5 h-5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800/40 flex items-center justify-center font-label-sm text-[9px] font-bold">
+                10đ
+              </div>
+</div>
+</div>
+<!-- Card 4.3 -->
+<div class="group bg-[#18202F]/60 hover:bg-[#18202F] border border-[#262D3D] rounded-lg p-3.5 shadow-xs transition-all cursor-pointer flex flex-col gap-2.5 opacity-80 hover:opacity-100">
+<div class="flex items-center justify-between">
+<span class="px-2 py-0.5 rounded text-[10px] font-label-sm font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/40 flex items-center gap-1">
+<span class="material-symbols-outlined text-[11px]">check_circle</span> Đã chốt
+              </span>
+<span class="material-symbols-outlined text-emerald-400 text-sm">task_alt</span>
+</div>
+<h3 class="font-headline-sm text-sm font-medium text-[#9CA3AF] line-through leading-snug">
+              Bộ nhận diện Design System &amp; Theme màu cam hổ phách
+            </h3>
+<div class="flex items-center justify-between pt-1 border-t border-[#262D3D]/50 text-xs">
+<span class="font-label-sm text-[11px] text-[#6B7280]">21 Th05</span>
+<img class="w-5 h-5 rounded-full object-cover ring-1 ring-[#262D3D] opacity-75" data-alt="Chân dung bạn nữ đồ họa" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCO1Lek_Apu1K7_izzJh8zgRVY27zsr8vcKPbmaM2Etfm_3qZeDvG5zOSFdEYnOjM7MSmKlk05cmCJMhj2iJHUm65v4EqUky1oj1REUfcUEsB4pyuwXCbpHduEGRWGcNrcrAAqQGpXjfHTeFm6w2PyiIVwcbWvmq3EFBn-NCkvyea0Q4SCNxQPmldJkBEm5ZT081A4EOI8ezos1ofZwv7Jadc5hl3x6nq--dfSpAKYk8fU_0Bjf6ov2ow" title="Nguyễn Thảo Vy">
+</div>
+</div>
+<!-- Archived cards link -->
+<button class="w-full py-2 px-3 text-center text-[#6B7280] hover:text-[#F3F4F6] font-label-sm text-[11px] font-medium transition-colors">
+            + Xem thêm 5 việc đã xong
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Interactive Modal: Tạo thẻ công việc mới (Linear Dark Style) -->
+<div class="fixed inset-0 z-50 bg-[#0B0F17]/80 backdrop-blur-sm hidden items-center justify-center p-4" id="modal-new-task">
+<div class="w-full max-w-xl bg-[#111827] border border-[#262D3D] rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+<!-- Modal Header -->
+<div class="px-space-xl py-space-md flex items-center justify-between bg-[#18202F] border-b border-[#262D3D]">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
+<span class="font-headline-sm text-sm text-[#F3F4F6] font-bold">Thêm công việc mới</span>
+</div>
+<button class="p-1 rounded-lg hover:bg-[#262D3D] text-[#9CA3AF] hover:text-[#F3F4F6] transition-colors" id="btn-close-modal">
+<span class="material-symbols-outlined text-xl">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-space-xl flex flex-col gap-space-md">
+<div>
+<input class="w-full px-space-md py-2.5 font-headline-sm text-sm text-[#F3F4F6] bg-[#18202F] border border-[#262D3D] rounded-lg focus:outline-none focus:border-[#F59E0B] font-semibold placeholder:font-normal placeholder:text-[#6B7280] transition-all" placeholder="Tiêu đề công việc (ví dụ: Tích hợp thông báo đẩy Firebase)..." type="text">
+</div>
+<div>
+<textarea class="w-full px-space-md py-2 text-body-sm font-body-sm text-[#F3F4F6] bg-[#18202F] border border-[#262D3D] rounded-lg focus:outline-none focus:border-[#F59E0B] placeholder:text-[#6B7280] resize-none transition-all" placeholder="Mô tả chi tiết mục tiêu, tiêu chí nghiệm thu (Acceptance Criteria), ghi chú kỹ thuật..." rows="3"></textarea>
+</div>
+<!-- Meta Controls Selection Grid -->
+<div class="grid grid-cols-2 gap-space-md pt-space-xs">
+<!-- Assign Column -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">Cột bảng</label>
+<select class="w-full px-space-md py-2 text-body-sm font-body-sm bg-[#18202F] border border-[#262D3D] rounded-lg text-[#F3F4F6] focus:outline-none focus:border-[#F59E0B]">
+<option value="todo">Cần làm (To Do)</option>
+<option value="in_progress">Đang thực hiện (In Progress)</option>
+<option value="review">Review &amp; QA</option>
+<option value="done">Hoàn thành (Done)</option>
+</select>
+</div>
+<!-- Priority -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">Mức độ ưu tiên</label>
+<select class="w-full px-space-md py-2 text-body-sm font-body-sm bg-[#18202F] border border-[#262D3D] rounded-lg text-[#F3F4F6] focus:outline-none focus:border-[#F59E0B]">
+<option value="high">Ưu tiên cao (Khẩn cấp)</option>
+<option selected="" value="medium">Bình thường</option>
+<option value="low">Thấp</option>
+</select>
+</div>
+<!-- Assignee -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">Người thực hiện</label>
+<select class="w-full px-space-md py-2 text-body-sm font-body-sm bg-[#18202F] border border-[#262D3D] rounded-lg text-[#F3F4F6] focus:outline-none focus:border-[#F59E0B]">
+<option value="1">Lê Minh Triết (Lead)</option>
+<option value="2">Nguyễn Thảo Vy (Design)</option>
+<option value="3">Trần Đăng Khoa (Backend)</option>
+<option value="4">Đặng Hoàng Phúc (QA)</option>
+</select>
+</div>
+<!-- Deadline -->
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-[11px] font-semibold text-[#9CA3AF] uppercase tracking-wider">Thời hạn (Deadline)</label>
+<input class="w-full px-space-md py-2 text-body-sm font-body-sm bg-[#18202F] border border-[#262D3D] rounded-lg text-[#F3F4F6] focus:outline-none focus:border-[#F59E0B]" type="date" value="2025-05-28">
+</div>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="px-space-xl py-space-md bg-[#18202F] border-t border-[#262D3D] flex items-center justify-between">
+<div class="flex items-center gap-space-xs text-[#9CA3AF] font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-sm">attachment</span>
+<span class="">Đính kèm tệp tin / Figma link</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="px-space-md py-2 rounded-lg text-[#9CA3AF] hover:text-[#F3F4F6] font-label-md text-label-md font-semibold transition-colors" id="btn-cancel-modal">
+            Hủy bỏ
+          </button>
+<button class="px-space-lg py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] font-label-md text-label-md font-bold shadow-md shadow-[#F59E0B]/20 transition-all" id="btn-save-modal">
+            Tạo thẻ
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- Inline Script for UI micro-interactions -->
+<script>
+    (function() {
+      const openModalBtn = document.getElementById('btn-quick-add');
+      const openModalHeaderBtn = document.getElementById('btn-quick-add-header');
+      const closeModalBtn = document.getElementById('btn-close-modal');
+      const cancelModalBtn = document.getElementById('btn-cancel-modal');
+      const saveModalBtn = document.getElementById('btn-save-modal');
+      const modal = document.getElementById('modal-new-task');
+
+      function openModal() {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      if (openModalBtn) openModalBtn.addEventListener('click', openModal);
+      if (openModalHeaderBtn) openModalHeaderBtn.addEventListener('click', openModal);
+      if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+      if (cancelModalBtn) cancelModalBtn.addEventListener('click', closeModal);
+      if (saveModalBtn) {
+        saveModalBtn.addEventListener('click', function() {
+          closeModal();
+          alert('Thẻ công việc đã được thêm thành công vào bảng Kanban!');
+        });
+      }
+
+      // Close modal on click outside
+      modal.addEventListener('click', function(e) {
+        if (e.target === modal) {
+          closeModal();
+        }
+      });
+    })();
+  </script>
+</div></main></div>
+
+
+
+</body></html>
