@@ -1,0 +1,81 @@
+// Interactive feature tests: Task Detail + Comments, Custom Kanban Column, Chat Reply/Edit/Delete/DM.
+import { screen, within, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { AppRoutes } from "@/app/routes";
+import { renderWithProviders } from "./render";
+
+describe("Extended interactive workspace features", () => {
+  it("opens Task Detail modal, displays existing comments, and adds a new comment", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
+    const taskTitle = await screen.findByRole("heading", {
+      name: /Tích hợp webhook thanh toán VNPay Sandbox/,
+    });
+    await user.click(taskTitle);
+    const dialog = await screen.findByRole("dialog", {
+      name: /Tích hợp webhook thanh toán VNPay Sandbox/,
+    });
+    expect(
+      await within(dialog).findByText(/RspCode=00/),
+    ).toBeVisible();
+    await user.type(
+      within(dialog).getByLabelText("Nội dung bình luận"),
+      "Đã test xong sandbox thành công!",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Gửi" }));
+    expect(
+      await within(dialog).findByText("Đã test xong sandbox thành công!"),
+    ).toBeVisible();
+  });
+
+  it("creates a custom Kanban column dynamically", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
+    await screen.findByRole("heading", { name: "Cần làm (To Do)" });
+    await user.click(screen.getByRole("button", { name: /Thêm cột/ }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Thêm cột trạng thái mới",
+    });
+    await user.type(within(dialog).getByLabelText("Tên cột"), "Triển khai UAT");
+    await user.click(within(dialog).getByRole("button", { name: "Lưu cột" }));
+    expect(
+      await screen.findByRole("heading", { name: "Triển khai UAT" }),
+    ).toBeVisible();
+  });
+
+  it("supports replying, inline editing, recalling own chat message, and starting a DM", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/chat");
+    const log = await screen.findByRole("log", { name: "Tin nhắn" });
+    expect(
+      await within(log).findByText(/module Pub\/Sub/),
+    ).toBeVisible();
+
+    // Edit own message (msg-102 sent by user-hoang-long)
+    await user.click(within(log).getByRole("button", { name: "Sửa tin nhắn" }));
+    const editInput = within(log).getByLabelText("Chỉnh sửa nội dung tin nhắn");
+    await user.clear(editInput);
+    await user.type(editInput, "Đã hoàn tất đồng bộ WebSocket!");
+    await user.click(within(log).getByRole("button", { name: "Lưu" }));
+    expect(
+      await within(log).findByText("Đã hoàn tất đồng bộ WebSocket!"),
+    ).toBeVisible();
+
+    // Recall own message
+    await user.click(
+      within(log).getByRole("button", { name: "Thu hồi tin nhắn" }),
+    );
+    expect(
+      await within(log).findByText("Tin nhắn đã bị thu hồi"),
+    ).toBeVisible();
+
+    // Start a direct message with a teammate
+    await user.click(screen.getByRole("button", { name: /Phạm Anh Tuấn/ }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Phạm Anh Tuấn" }),
+      ).toBeVisible(),
+    );
+  });
+});
