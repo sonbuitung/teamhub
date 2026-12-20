@@ -1,0 +1,324 @@
+<!DOCTYPE html><html class="dark" lang="vi" style=""><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}
+/* Smooth collapse transitions */
+.sidebar-transition {
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.layout-transition {
+  transition: padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sidebar-label {
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sidebar-collapsed .sidebar-label {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  display: none !important;
+}
+.sidebar-collapsed .sidebar-full-only {
+  display: none !important;
+}
+.sidebar-collapsed .sidebar-compact-center {
+  justify-content: center !important;
+  padding-left: 0.5rem !important;
+  padding-right: 0.5rem !important;
+}
+/* Tooltip styling in collapsed state */
+.sidebar-collapsed .group:hover .sidebar-tooltip {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateX(0) !important;
+}
+</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"dark-bg":"#0B0F17","dark-surface":"#111827","dark-card":"#18202F","dark-border":"#262D3D","primary-amber":"#F59E0B","primary-amber-hover":"#D97706","text-primary":"#F3F4F6","text-secondary":"#9CA3AF","text-muted":"#6B7280"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"margin-desktop":"2rem","gutter-desktop":"1.5rem","space-sm":"0.5rem","space-md":"0.75rem","margin":"1rem","space-xs":"0.25rem","gutter":"1rem","space-lg":"1.25rem","space-xl":"2rem"},"fontFamily":{"body-md":["Inter"],"headline-lg":["Plus Jakarta Sans"],"body-lg":["Inter"],"headline-md":["Plus Jakarta Sans"],"code":["JetBrains Mono"],"headline-lg-mobile":["Plus Jakarta Sans"],"display-hero":["Plus Jakarta Sans"],"label-sm":["Inter"],"headline-sm":["Plus Jakarta Sans"],"label-md":["Inter"],"body-sm":["Inter"]},"fontSize":{"body-md":["14px",{"lineHeight":"22px","fontWeight":"400"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-lg":["16px",{"lineHeight":"26px","letterSpacing":"-0.005em","fontWeight":"400"}],"headline-md":["24px",{"lineHeight":"32px","letterSpacing":"-0.015em","fontWeight":"700"}],"code":["12px",{"lineHeight":"18px","fontWeight":"500"}],"headline-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.015em","fontWeight":"700"}],"display-hero":["48px",{"lineHeight":"56px","letterSpacing":"-0.03em","fontWeight":"800"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"600"}],"headline-sm":["16px",{"lineHeight":"24px","letterSpacing":"-0.01em","fontWeight":"600"}],"label-md":["13px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}]}}}}</script></head><body class="bg-[#0B0F17] font-body-md text-[#F3F4F6] antialiased">
+<!-- Collapsible Sidebar -->
+<aside class="fixed left-0 top-0 h-full bg-[#111827] border-r border-[#262D3D] z-50 flex flex-col justify-between overflow-y-auto sidebar-transition group/sidebar w-[72px] sidebar-collapsed" id="app-sidebar">
+<!-- Floating Collapse/Expand Trigger Edge Button -->
+<button aria-label="Thu gọn hoặc mở rộng thanh điều hướng" class="absolute -right-3.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#18202F] border border-[#262D3D] text-[#9CA3AF] hover:text-[#F59E0B] hover:border-[#F59E0B]/60 shadow-md flex items-center justify-center transition-all z-50 hover:scale-110 active:scale-95 group/btn" id="btn-sidebar-toggle" title="Thu gọn thanh điều hướng"><span class="material-symbols-outlined text-base transition-transform duration-300" id="sidebar-toggle-icon">chevron_left</span></button>
+<div class="flex flex-col">
+<!-- Brand Header -->
+<div class="h-16 px-space-lg flex items-center justify-between border-b border-[#262D3D] relative overflow-hidden shrink-0">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="flex items-center tracking-tight text-sm font-bold shadow-sm shrink-0">
+<span class="bg-[#F59E0B] text-[#0B0F17] px-2 py-0.5 rounded-l-md font-bold">Team</span>
+<span class="bg-[#0B0F17] text-[#F3F4F6] border border-[#262D3D] border-l-0 px-2 py-0.5 rounded-r-md font-bold">Hub</span>
+</div>
+<div class="flex flex-col sidebar-label whitespace-nowrap overflow-hidden">
+<span class="font-label-sm text-[11px] text-[#9CA3AF] font-medium">Workspace Pro</span>
+</div>
+</div>
+</div>
+<!-- Workspace Project Selector -->
+<div class="p-space-md">
+<button class="w-full flex items-center justify-between p-space-sm bg-[#18202F] rounded-lg border border-[#262D3D] hover:border-[#F59E0B]/50 transition-colors group relative" title="KTPM - Bài tập lớn HK2">
+<div class="flex items-center gap-space-sm min-w-0 sidebar-compact-center w-full">
+<div class="w-7 h-7 rounded-lg bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center font-bold text-xs shrink-0 ring-1 ring-[#F59E0B]/30">KT</div>
+<div class="text-left truncate sidebar-label flex-1">
+<p class="font-label-md text-label-md font-semibold text-[#F3F4F6] truncate">KTPM - Bài tập lớn HK2</p>
+<p class="font-label-sm text-label-sm text-[#9CA3AF]">12 thành viên</p>
+</div>
+<span class="material-symbols-outlined text-[#9CA3AF] group-hover:text-[#F3F4F6] text-lg shrink-0 sidebar-label">unfold_more</span>
+</div>
+<!-- Tooltip for collapsed state -->
+<div class="sidebar-tooltip absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-[#18202F] border border-[#262D3D] rounded-md shadow-xl text-xs font-medium text-[#F3F4F6] opacity-0 invisible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
+        KTPM - Bài tập lớn HK2 (12 thành viên)
+      </div>
+</button>
+</div>
+<!-- Main Navigation Section -->
+<div class="px-space-md">
+<p class="px-space-sm py-space-xs font-label-sm text-label-sm uppercase tracking-wider text-[#6B7280] font-semibold sidebar-label">Điều hướng chính</p>
+<nav class="flex flex-col gap-space-xs">
+<!-- Item: Kanban Board (Active) -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-all group relative sidebar-compact-center" data-path="kanban-board" href="#">
+<span class="material-symbols-outlined text-xl shrink-0">view_kanban</span>
+<span class="font-label-md text-label-md flex-1 truncate sidebar-label">Bảng công việc</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded-full bg-[#0B0F17]/20 text-[#0B0F17] font-bold sidebar-label">14</span>
+<!-- Tooltip -->
+<div class="sidebar-tooltip absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-[#18202F] border border-[#262D3D] rounded-md shadow-xl text-xs font-medium text-[#F3F4F6] opacity-0 invisible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
+          Bảng công việc (14)
+        </div>
+</a>
+<!-- Item: Chat -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-all group relative sidebar-compact-center" data-path="team-chat" href="#">
+<span class="material-symbols-outlined text-xl group-hover:text-[#F59E0B] transition-colors shrink-0">chat</span>
+<span class="font-label-md text-label-md flex-1 truncate sidebar-label">Trò chuyện nhóm</span>
+<span class="w-2 h-2 rounded-full bg-[#F59E0B] sidebar-label shrink-0"></span>
+<!-- Tooltip -->
+<div class="sidebar-tooltip absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-[#18202F] border border-[#262D3D] rounded-md shadow-xl text-xs font-medium text-[#F3F4F6] opacity-0 invisible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
+          Trò chuyện nhóm (Tin nhắn mới)
+        </div>
+</a>
+<!-- Item: Calendar & Meetings -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-all group relative sidebar-compact-center" data-path="calendar-and-meetings" href="#">
+<span class="material-symbols-outlined text-xl group-hover:text-[#F59E0B] transition-colors shrink-0">calendar_month</span>
+<span class="font-label-md text-label-md flex-1 truncate sidebar-label">Lịch &amp; Cuộc họp</span>
+<!-- Tooltip -->
+<div class="sidebar-tooltip absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-[#18202F] border border-[#262D3D] rounded-md shadow-xl text-xs font-medium text-[#F3F4F6] opacity-0 invisible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
+          Lịch &amp; Cuộc họp
+        </div>
+</a>
+<!-- Item: Project Overview -->
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-all group relative sidebar-compact-center" data-path="dashboard-and-insights" href="#">
+<span class="material-symbols-outlined text-xl group-hover:text-[#F59E0B] transition-colors shrink-0">insights</span>
+<span class="font-label-md text-label-md flex-1 truncate sidebar-label">Tổng quan dự án</span>
+<!-- Tooltip -->
+<div class="sidebar-tooltip absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-[#18202F] border border-[#262D3D] rounded-md shadow-xl text-xs font-medium text-[#F3F4F6] opacity-0 invisible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
+          Tổng quan dự án
+        </div>
+</a>
+</nav>
+</div>
+</div>
+<!-- Bottom User & Workspace Actions -->
+<div class="p-space-md border-t border-[#262D3D] flex flex-col gap-space-md bg-[#111827] shrink-0">
+<button class="w-full flex items-center justify-center gap-space-sm py-space-sm px-space-md rounded-lg bg-[#18202F] border border-[#262D3D] text-[#F3F4F6] hover:bg-[#262D3D] hover:border-[#F59E0B]/50 transition-colors font-label-md text-label-md font-semibold group relative sidebar-compact-center" title="Mời thành viên">
+<span class="material-symbols-outlined text-base text-[#F59E0B] shrink-0">person_add</span>
+<span class="sidebar-label truncate">Mời thành viên</span>
+<!-- Tooltip -->
+<div class="sidebar-tooltip absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-[#18202F] border border-[#262D3D] rounded-md shadow-xl text-xs font-medium text-[#F3F4F6] opacity-0 invisible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
+      Mời thành viên
+    </div>
+</button>
+<div class="flex items-center justify-between pt-space-xs text-[#9CA3AF] sidebar-compact-center">
+<a class="flex items-center gap-space-sm hover:text-[#F3F4F6] transition-colors py-1 group relative sidebar-compact-center" data-path="workspace-settings" href="#" title="Cài đặt không gian">
+<span class="material-symbols-outlined text-lg shrink-0">settings</span>
+<span class="font-label-md text-label-md sidebar-label truncate">Cài đặt không gian</span>
+<!-- Tooltip -->
+<div class="sidebar-tooltip absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-[#18202F] border border-[#262D3D] rounded-md shadow-xl text-xs font-medium text-[#F3F4F6] opacity-0 invisible transition-all duration-150 whitespace-nowrap z-50 pointer-events-none">
+        Cài đặt không gian
+      </div>
+</a>
+<a class="hover:text-[#F3F4F6] transition-colors p-1 sidebar-full-only" data-path="help-center" href="#" title="Trợ giúp">
+<span class="material-symbols-outlined text-lg">help</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Wrapper with dynamic left padding synced with sidebar -->
+<div class="layout-transition pl-[72px]" id="main-layout-container">
+<header class="fixed top-0 right-0 h-16 bg-[#111827]/90 backdrop-blur-xl border-b border-[#262D3D] z-40 flex items-center justify-between px-space-xl layout-transition left-[72px]" id="main-header"><div class="flex items-center gap-space-lg flex-1 max-w-xl"><div class="relative w-full"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] text-lg pointer-events-none">search</span><input class="w-full pl-10 pr-12 py-2 text-body-sm font-body-sm bg-[#18202F] border border-[#262D3D] rounded-lg focus:outline-none focus:border-[#F59E0B] text-[#F3F4F6] placeholder:text-[#6B7280] transition-colors" placeholder="Tìm kiếm công việc, tin nhắn, tài liệu..." type="text"><kbd class="absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-code bg-[#111827] text-[#9CA3AF] rounded border border-[#262D3D]">⌘K</kbd></div></div><div class="flex items-center gap-space-md"><button class="flex items-center gap-space-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] px-space-md py-2 rounded-lg font-label-md text-label-md font-bold shadow-sm transition-all" id="btn-quick-add-header"><span class="material-symbols-outlined text-base font-bold">add</span><span class="">Tạo mới</span></button><div class="h-6 w-px bg-[#262D3D] mx-space-xs"></div><button class="relative p-2 rounded-lg text-[#9CA3AF] hover:bg-[#18202F] hover:text-[#F3F4F6] transition-colors"><span class="material-symbols-outlined text-xl">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 bg-[#F59E0B] rounded-full ring-2 ring-[#111827]"></span></button><button class="relative flex items-center gap-space-sm pl-1 pr-1.5 py-1 rounded-full hover:bg-[#18202F] transition-colors"><div class="relative"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-[#262D3D]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAfI3c1JPLBJpUuRRyqi4fDWAENMwTtDzXTYc8F9Oq1T-yvDVvwGf6MKgn4INAQ-dk_-vmIFYeKJc6IxZvMg-92_eVnZrt-zxbvkmc5qOOyAYnG_O1HjxXSDuO5ZrbX7TjGfCNAEElvRfGOvvWEtIIoYDs7iOfSmxrk_lRc8bqvXQppsImLsMjYtAmmQU2jFK70u64ECgKTS1pdea7NIFlwJ-3pGW4KCEHi35ZyCwxHC_l-WvasiX5YLA"><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#111827]"></span></div><span class="material-symbols-outlined text-[#9CA3AF] text-sm">expand_more</span></button></div></header><main class="w-full pt-16 bg-[#0B0F17] min-h-screen"><div class="flex flex-col w-full">
+<!-- Top Workspace Context Strip -->
+<div class="bg-[#111827] px-space-xl py-space-lg flex flex-col gap-space-lg border-b border-[#262D3D]">
+<!-- Row 1: Breadcrumb, Project Identity & Quick Actions -->
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-1 min-w-0">
+<div class="flex items-center gap-space-xs text-[#9CA3AF] font-label-sm text-label-sm">
+<span class="">KTPM - Nhóm 04</span>
+<span class="material-symbols-outlined text-sm text-[#6B7280]">chevron_right</span>
+<span class="">Sprint 3 Backlog</span>
+<span class="material-symbols-outlined text-sm text-[#6B7280]">chevron_right</span>
+<span class="text-[#F3F4F6] font-semibold">Danh sách công việc</span>
+</div>
+<div class="flex items-center gap-space-md flex-wrap">
+<h1 class="font-headline-md text-headline-md text-[#F3F4F6] tracking-tight font-bold">
+  Bài tập lớn – Ứng dụng Di động E-commerce
+</h1>
+<span class="px-2.5 py-0.5 rounded-full bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] font-label-sm text-label-sm font-semibold flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]"></span>
+  Hạn chót: 28 Th05
+</span>
+</div>
+</div>
+<!-- Action Cluster: View Switcher, Avatars & Primary Action -->
+<div class="flex items-center gap-space-md flex-wrap">
+<!-- View Toggle Buttons -->
+<div class="flex items-center p-1 bg-[#0B0F17] border border-[#262D3D] rounded-lg">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[#9CA3AF] hover:text-[#F3F4F6] font-label-md text-label-md font-medium transition-all">
+<span class="material-symbols-outlined text-base">view_kanban</span>
+<span class="">Bảng</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#18202F] text-[#F3F4F6] font-label-md text-label-md font-semibold transition-all">
+<span class="material-symbols-outlined text-base text-[#F59E0B]">format_list_bulleted</span>
+<span class="">Danh sách</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[#9CA3AF] hover:text-[#F3F4F6] font-label-md text-label-md font-medium transition-all">
+<span class="material-symbols-outlined text-base">timeline</span>
+<span class="">Tiến độ (Gantt)</span>
+</button>
+</div>
+<!-- Live Collaborators Avatars -->
+<div class="flex items-center pl-2">
+<div class="flex -space-x-2 overflow-hidden items-center">
+<div class="relative group cursor-pointer" title="Lê Minh Triết (Team Lead)">
+<img class="w-8 h-8 rounded-full object-cover ring-2 ring-[#111827]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD03xZt9ZGT43ta0A704E2wQz1oeRNHcmXVnVEgycU5HGxPHpnInexh_mQKG31wdEcbH11OPb1TPRrvKKiFYyglt2IDqQ95ztcBvv6mNX766Zlth0k-iuO3pG48-qaz0eE-fUmJPZYfCDvQJb_pV646tSklpMKJ9bqCbDcvjrZoePt7JFokf39_wZGFpDPDuzuGH586SxXHMMqETwbKHInPk469P5npXHrtRAU-kJH3SmAJCJm7NB8-7g" alt="Lê Minh Triết">
+<span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-[#111827]"></span>
+</div>
+<div class="relative group cursor-pointer" title="Nguyễn Thảo Vy (UI Designer)">
+<img class="w-8 h-8 rounded-full object-cover ring-2 ring-[#111827]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDBcNfy8-5ZHpA53chNow5iRS0kXOYZYIwzwm6XoJ_CBs7RzuXakaO2RkTCJHpCxNXHrah5IxU4blM8bsjvWIEUzxOQ9pVII_AkccuKulCu4yWrMcLcArulC3Jz0WuUOx5LGIWrKmiXpV7MRNhQM4B0irLa2uJnZq41ST9jjjaPs1IWuYijK5SjEwK7g_w84-N0a-2m9yxFYnTLRLWYxKTm02f7IvCMdIxHBF3ClaT28lGZ9zoiCoTJJw" alt="Nguyễn Thảo Vy">
+<span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-[#111827]"></span>
+</div>
+<div class="relative group cursor-pointer" title="Trần Đăng Khoa (Backend Developer)">
+<img class="w-8 h-8 rounded-full object-cover ring-2 ring-[#111827]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBMtDHswBTbRZ4FWEn11zRc-v7ttJiImA8QLLhXinmilH2QtMY-nCCFFjskazDRNvwVLUyYfWRwOuJmhFgmgwLTnxckwyDvX01MrLIPi-R2OaD2TREW4Y4EP5TfwcQxyWl1PO7-k67X0Kaz2JqEt2jjd8SLzmc4jUvuNQtQqUMS7tGPlmlEiTGC8fwbwS9u3H2K8IytwmC-Y_a38C7P6lTtI-c5cVYy22r5Zw6TTMyAoK-_4My_NQTSng" alt="Trần Đăng Khoa">
+<span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#F59E0B] ring-2 ring-[#111827]"></span>
+</div>
+<div class="relative group cursor-pointer" title="Đặng Hoàng Phúc (QA Engineer)">
+<div class="w-8 h-8 rounded-full bg-[#161F2C] text-secondary border border-[#262D3D] flex items-center justify-center font-label-sm text-label-sm font-bold ring-2 ring-[#111827]">
+  HP
+</div>
+</div>
+<div class="w-8 h-8 rounded-full bg-[#18202F] text-[#9CA3AF] border border-[#262D3D] flex items-center justify-center font-label-sm text-label-sm font-semibold ring-2 ring-[#111827] cursor-pointer hover:text-[#F3F4F6] transition-colors">
+  +5
+</div>
+</div>
+</div>
+<!-- Add Card Button (Solid Amber Accent) -->
+<button class="flex items-center gap-space-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] px-space-lg py-2 rounded-lg font-label-md text-label-md font-bold shadow-md transition-all active:scale-95" id="btn-quick-add">
+<span class="material-symbols-outlined text-base font-bold">add</span>
+<span class="">Thêm việc mới</span>
+</button>
+</div>
+</div>
+<!-- Row 2: Filters & Search Sub-bar -->
+<div class="flex flex-wrap items-center justify-between gap-space-md pt-space-xs">
+<div class="flex flex-wrap items-center gap-space-sm flex-1">
+<!-- Quick Search In-board -->
+<div class="relative min-w-[220px]">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF] text-base pointer-events-none">filter_alt</span>
+<input class="w-full pl-8 pr-3 py-1.5 text-body-sm font-body-sm bg-[#18202F] border border-[#262D3D] rounded-md focus:outline-none focus:border-[#F59E0B] text-[#F3F4F6] placeholder:text-[#6B7280] transition-all" placeholder="Lọc theo từ khóa..." type="text">
+</div>
+<!-- Filter Pills Dropdowns -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#18202F] hover:bg-[#262D3D] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#262D3D] font-label-sm text-label-sm font-medium transition-colors">
+<span class="material-symbols-outlined text-base text-[#6B7280]">person</span>
+<span class="">Thành viên: Tất cả</span>
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#18202F] hover:bg-[#262D3D] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#262D3D] font-label-sm text-label-sm font-medium transition-colors">
+<span class="material-symbols-outlined text-base text-[#6B7280]">flag</span>
+<span class="">Độ ưu tiên</span>
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#18202F] hover:bg-[#262D3D] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#262D3D] font-label-sm text-label-sm font-medium transition-colors">
+<span class="material-symbols-outlined text-base text-[#6B7280]">label</span>
+<span class="">Nhãn thẻ</span>
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#F59E0B]/10 border border-[#F59E0B]/30 text-[#F59E0B] font-label-sm text-label-sm font-semibold transition-colors">
+<span class="material-symbols-outlined text-base">alarm</span>
+<span class="">Hạn trong tuần (4)</span>
+</button>
+<button class="p-1.5 rounded-md hover:bg-[#18202F] text-[#6B7280] hover:text-[#F3F4F6] border border-transparent hover:border-[#262D3D] transition-colors" title="Đặt lại bộ lọc">
+<span class="material-symbols-outlined text-base">restart_alt</span>
+</button>
+</div>
+<!-- Sprint Velocity & Health Insight Pill -->
+<div class="flex items-center gap-space-md text-[#9CA3AF] font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span class="">Tiến độ Sprint 3: <strong class="text-[#F3F4F6] font-code">62%</strong></span>
+</div>
+<div class="w-24 h-1.5 bg-[#0B0F17] border border-[#262D3D] rounded-full overflow-hidden">
+<div class="bg-[#F59E0B] h-full rounded-full" style="width: 62%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Filter & Utility Toolbar -->
+
+<!-- Main Tasks List Content Container -->
+<div class="px-space-xl pb-space-xl flex flex-col gap-space-md pt-space-lg">
+<!-- Table Header Legend Row -->
+<div class="hidden lg:grid grid-cols-12 gap-3 px-4 py-2 font-label-sm text-label-sm uppercase tracking-wider text-outline bg-surface-container-lowest/60 rounded-lg">
+<div class="col-span-5 flex items-center gap-3">
+<span class="w-5 text-center">#</span>
+<span class="">Công việc &amp; Mã</span>
+</div>
+<div class="col-span-2">Module / Nhãn</div>
+<div class="col-span-1 text-center">Độ ưu tiên</div>
+<div class="col-span-2">Người phụ trách</div>
+<div class="col-span-1">Hạn chót</div>
+<div class="col-span-1 text-right">Tác vụ</div>
+</div>
+<!-- GROUP 1: CẦN LÀM (TO DO) -->
+<div class="rounded-xl flex flex-col gap-2" id="group-todo"><div class="px-4 py-3 bg-[#161D2B] border border-[#26354D] rounded-xl flex items-center justify-between cursor-pointer select-none group/header shadow-sm hover:border-[#384B6C] transition-all" onclick="document.getElementById('content-todo').classList.toggle('hidden'); document.getElementById('icon-todo').classList.toggle('rotate-180')"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-outline text-lg transition-transform duration-200" id="icon-todo">expand_less</span><div class="w-6 h-6 rounded-md bg-[#222E44] border border-[#334668] flex items-center justify-center text-primary"><span class="material-symbols-outlined text-sm">radio_button_unchecked</span></div><h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface flex items-center gap-2">Cần làm<span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(To Do)</span></h2><span class="px-2.5 py-0.5 rounded-full bg-[#20293A] border border-[#2E3C54] font-label-sm text-label-sm text-on-surface font-bold">3 việc</span></div><div class="flex items-center gap-1"><button class="p-1.5 rounded-lg bg-[#1D2637] border border-[#2B3952] hover:bg-surface-container-highest text-outline hover:text-on-surface transition-all" onclick="event.stopPropagation()" title="Thêm công việc vào mục Cần làm"><span class="material-symbols-outlined text-base">add</span></button></div></div><div class="flex flex-col gap-2" id="content-todo"><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#141925] border border-[#232B3E] hover:border-[#F59E0B]/50 hover:bg-[#182030] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input class="w-4 h-4 rounded bg-surface-container-lowest text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-outline group-hover:text-primary transition-colors font-medium">#102</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md font-medium text-on-surface hover:text-primary cursor-pointer truncate block">Khảo sát nhu cầu người dùng &amp; phác thảo Wireframe v1</span><div class="flex items-center gap-2 mt-0.5 lg:hidden"><span class="font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant">UI/UX Research</span><span class="font-label-sm text-[10px] text-secondary">Mai, 18:00</span></div></div></div><div class="hidden lg:flex col-span-2 items-center gap-1.5"><span class="px-2.5 py-1 rounded-md bg-[#1B2333] border border-[#28354D] text-on-surface-variant font-label-sm text-label-sm truncate">UI/UX Research</span><span class="px-1.5 py-0.5 rounded bg-surface-container-low text-outline text-[10px] font-label-sm">v1.2</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/10 border border-secondary-fixed/20 text-secondary-fixed font-label-sm text-label-sm font-medium">Trung bình</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-primary font-bold">HA</div><span class="font-body-sm text-body-sm text-on-surface-variant truncate">Huy Anh</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-secondary font-semibold">Mai, 18:00</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]" title="Tiến độ checklist"><span class="material-symbols-outlined text-xs">checklist</span> 2/4</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#141925] border border-[#232B3E] hover:border-[#F59E0B]/50 hover:bg-[#182030] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input class="w-4 h-4 rounded bg-surface-container-lowest text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-outline group-hover:text-primary transition-colors font-medium">#103</span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><span class="font-body-md text-body-md font-medium text-on-surface hover:text-primary cursor-pointer truncate">Đặc tả yêu cầu phần mềm chi tiết (Software SRS)</span><span class="px-1.5 py-0.2 rounded bg-error-container text-error text-[10px] font-label-sm uppercase font-bold shrink-0">Cần gấp</span></div><div class="flex items-center gap-2 mt-0.5 lg:hidden"><span class="font-label-sm text-[10px] px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface-variant">Tài liệu &amp; SRS</span><span class="font-label-sm text-[10px] text-error">24 Th05</span></div></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#1B2333] border border-[#28354D] text-on-surface-variant font-label-sm text-label-sm truncate">Tài liệu &amp; SRS</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-error-container/40 border border-error/30 text-error font-label-sm text-label-sm font-bold flex items-center gap-0.5"><span class="material-symbols-outlined text-xs">priority_high</span> Khẩn cấp</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-on-surface font-bold">LT</div><span class="font-body-sm text-body-sm text-on-surface-variant truncate">Lê Thảo (Lead)</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-error font-bold">24 Th05</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">checklist</span> 0/3</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#141925] border border-[#232B3E] hover:border-[#F59E0B]/50 hover:bg-[#182030] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input class="w-4 h-4 rounded bg-surface-container-lowest text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-outline group-hover:text-primary transition-colors font-medium">#104</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md font-medium text-on-surface hover:text-primary cursor-pointer truncate block">Thiết kế Entity Relationship Diagram (ERD) PostgreSQL</span></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#1B2333] border border-[#28354D] text-on-surface-variant font-label-sm text-label-sm truncate">Database Schema</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/10 border border-secondary-fixed/20 text-secondary-fixed font-label-sm text-label-sm font-medium">Trung bình</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-tertiary font-bold">DK</div><span class="font-body-sm text-body-sm text-on-surface-variant truncate">Đăng Khoa</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-on-surface-variant">26 Th05</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">checklist</span> 1/2</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div></div></div>
+<!-- GROUP 2: ĐANG THỰC HIỆN (IN PROGRESS) -->
+<div class="rounded-xl flex flex-col gap-2" id="group-inprogress"><div class="px-4 py-3 bg-[#13233B] border border-[#224470] rounded-xl flex items-center justify-between cursor-pointer select-none group/header shadow-sm hover:border-[#315E9B] transition-all" onclick="document.getElementById('content-inprogress').classList.toggle('hidden'); document.getElementById('icon-inprogress').classList.toggle('rotate-180')"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-outline text-lg transition-transform duration-200" id="icon-inprogress">expand_less</span><div class="w-6 h-6 rounded-md bg-[#1B365C] border border-[#2D5894] flex items-center justify-center text-primary-container relative"><span class="w-2 h-2 rounded-full bg-primary-container animate-ping absolute"></span><span class="material-symbols-outlined text-sm font-bold">progress_activity</span></div><h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface flex items-center gap-2">Đang thực hiện<span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(In Progress)</span></h2><span class="px-2.5 py-0.5 rounded-full bg-primary-container/20 border border-primary-container/40 font-label-sm text-label-sm text-primary font-bold">3 việc</span></div><div class="flex items-center gap-1"><button class="p-1.5 rounded-lg bg-[#182C48] border border-[#274570] hover:bg-surface-container-highest text-outline hover:text-on-surface transition-all" onclick="event.stopPropagation()" title="Thêm công việc"><span class="material-symbols-outlined text-base">add</span></button></div></div><div class="flex flex-col gap-2" id="content-inprogress"><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#141925] border border-[#232B3E] hover:border-[#F59E0B]/50 hover:bg-[#182030] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input class="w-4 h-4 rounded bg-surface-container-lowest text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-primary font-bold">#106</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md font-medium text-on-surface hover:text-primary cursor-pointer truncate block">Xây dựng màn hình Giỏ hàng &amp; Thanh toán một chạm (Checkout)</span><div class="flex items-center gap-2 mt-1 max-w-xs"><div class="w-24 h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div class="h-full bg-primary-container rounded-full" style="width: 75%"></div></div><span class="font-label-sm text-[10px] text-primary font-bold">75%</span></div></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#1B2333] border border-[#28354D] text-secondary-fixed-dim font-label-sm text-label-sm truncate">Mobile Dev (Flutter)</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-primary-container/20 border border-primary-container/30 text-primary-fixed-dim font-label-sm text-label-sm font-semibold">Ưu tiên Cao</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-primary-container/20 ring-1 ring-primary-container/30 text-primary font-label-sm text-[10px] flex items-center justify-center font-bold">HP</div><span class="font-body-sm text-body-sm text-on-surface truncate">Hải Phong</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-primary font-bold flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span> Hôm nay, 21:00</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">checklist</span> 6/8</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#141925] border border-[#232B3E] hover:border-[#F59E0B]/50 hover:bg-[#182030] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input class="w-4 h-4 rounded bg-surface-container-lowest text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-primary font-bold">#108</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md font-medium text-on-surface hover:text-primary cursor-pointer truncate block">Tích hợp Cổng thanh toán VNPay Sandbox &amp; ZaloPay QR</span></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#1B2333] border border-[#28354D] text-tertiary font-label-sm text-label-sm truncate">Backend API (NestJS)</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-error-container/40 border border-error/30 text-error font-label-sm text-label-sm font-bold flex items-center gap-0.5"><span class="material-symbols-outlined text-xs">priority_high</span> Khẩn cấp</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-tertiary font-bold">DK</div><span class="font-body-sm text-body-sm text-on-surface-variant truncate">Đăng Khoa</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-secondary font-semibold">25 Th05</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">checklist</span> 3/5</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#141925] border border-[#232B3E] hover:border-[#F59E0B]/50 hover:bg-[#182030] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input class="w-4 h-4 rounded bg-surface-container-lowest text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-primary font-bold">#110</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md font-medium text-on-surface hover:text-primary cursor-pointer truncate block">Cấu hình Docker Compose &amp; CI/CD Pipeline GitHub Actions</span></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#1B2333] border border-[#28354D] text-on-surface-variant font-label-sm text-label-sm truncate">DevOps / Infra</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/10 border border-secondary-fixed/20 text-secondary-fixed font-label-sm text-label-sm font-medium">Trung bình</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-primary font-bold">HP</div><span class="font-body-sm text-body-sm text-on-surface-variant truncate">Hải Phong</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-on-surface-variant">Còn 2 ngày</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">checklist</span> 4/4</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div></div></div>
+<!-- GROUP 3: REVIEW & QA -->
+<div class="rounded-xl flex flex-col gap-2" id="group-review"><div class="px-4 py-3 bg-[#241738] border border-[#482875] rounded-xl flex items-center justify-between cursor-pointer select-none group/header shadow-sm hover:border-[#6739A6] transition-all" onclick="document.getElementById('content-review').classList.toggle('hidden'); document.getElementById('icon-review').classList.toggle('rotate-180')"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-outline text-lg transition-transform duration-200" id="icon-review">expand_less</span><div class="w-6 h-6 rounded-md bg-[#371E59] border border-[#562E8B] flex items-center justify-center text-tertiary"><span class="material-symbols-outlined text-sm font-bold">science</span></div><h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface flex items-center gap-2">Kiểm thử &amp; Review<span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(Review &amp; QA)</span></h2><span class="px-2.5 py-0.5 rounded-full bg-tertiary/15 border border-tertiary/30 font-label-sm text-label-sm text-tertiary font-bold">2 việc</span></div><div class="flex items-center gap-1"><button class="p-1.5 rounded-lg bg-[#2E1A47] border border-[#48296D] hover:bg-surface-container-highest text-outline hover:text-on-surface transition-all" onclick="event.stopPropagation()" title="Thêm công việc"><span class="material-symbols-outlined text-base">add</span></button></div></div><div class="flex flex-col gap-2" id="content-review"><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#141925] border border-[#232B3E] hover:border-[#F59E0B]/50 hover:bg-[#182030] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input class="w-4 h-4 rounded bg-surface-container-lowest text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-outline group-hover:text-primary transition-colors font-medium">#112</span><div class="min-w-0 flex-1"><div class="flex items-center gap-2"><span class="font-body-md text-body-md font-medium text-on-surface hover:text-primary cursor-pointer truncate">API Xác thực người dùng qua OTP SMS &amp; Refresh Token</span><span class="px-1.5 py-0.2 rounded bg-tertiary/20 text-tertiary text-[10px] font-label-sm">PR #24</span></div></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#1B2333] border border-[#28354D] text-tertiary font-label-sm text-label-sm truncate">Backend / Auth</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-primary-container/20 border border-primary-container/30 text-primary-fixed-dim font-label-sm text-label-sm font-semibold">Ưu tiên Cao</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-tertiary font-bold">DK</div><span class="font-body-sm text-body-sm text-on-surface-variant truncate">Chờ LT duyệt</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-secondary font-semibold">Hôm nay</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">done_all</span> CI/CD</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#141925] border border-[#232B3E] hover:border-[#F59E0B]/50 hover:bg-[#182030] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input class="w-4 h-4 rounded bg-surface-container-lowest text-primary-container focus:ring-primary-container focus:ring-offset-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-outline group-hover:text-primary transition-colors font-medium">#115</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md font-medium text-on-surface hover:text-primary cursor-pointer truncate block">Kiểm thử giao diện Responsive trên iPhone 15 &amp; Pixel 8</span></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#1B2333] border border-[#28354D] text-on-surface-variant font-label-sm text-label-sm truncate">UI Testing / QA</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/10 border border-secondary-fixed/20 text-secondary-fixed font-label-sm text-label-sm font-medium">Trung bình</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-on-surface font-bold">TV</div><span class="font-body-sm text-body-sm text-on-surface-variant truncate">Tuấn Vũ</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-on-surface-variant">25 Th05</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-error font-medium px-2 py-0.5 rounded bg-error-container/20 border border-error/30"><span class="material-symbols-outlined text-xs">bug_report</span> 1 Bug</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div></div></div>
+<!-- GROUP 4: HOÀN THÀNH (DONE) -->
+<div class="rounded-xl flex flex-col gap-2" id="group-done"><div class="px-4 py-3 bg-[#11241C] border border-[#1E4D39] rounded-xl flex items-center justify-between cursor-pointer select-none group/header shadow-sm hover:border-[#2C6E52] transition-all" onclick="document.getElementById('content-done').classList.toggle('hidden'); document.getElementById('icon-done').classList.toggle('rotate-180')"><div class="flex items-center gap-3"><span class="material-symbols-outlined text-outline text-lg transition-transform duration-200" id="icon-done">expand_less</span><div class="w-6 h-6 rounded-md bg-[#163829] border border-[#245C42] flex items-center justify-center text-emerald-500"><span class="material-symbols-outlined text-sm font-bold">check_circle</span></div><h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface flex items-center gap-2">Đã hoàn thành<span class="font-body-sm text-body-sm text-on-surface-variant font-normal">(Done)</span></h2><span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 font-label-sm text-label-sm text-emerald-500 font-bold">8 việc (44%)</span></div><div class="flex items-center gap-2"><span class="font-label-sm text-label-sm text-outline px-2.5 py-0.5 rounded-md bg-[#152B21] border border-[#1E4433]">Hiển thị 3 việc gần nhất</span></div></div><div class="flex flex-col gap-2 opacity-85 hover:opacity-100 transition-opacity" id="content-done"><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#111722] border border-[#1C2638] hover:border-[#2A3B56] hover:bg-[#141C2A] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input checked="" class="w-4 h-4 rounded bg-primary-container text-on-primary-container focus:ring-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-outline line-through">#098</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md text-outline line-through hover:text-on-surface cursor-pointer truncate block">Thiết lập Repository GitHub &amp; Quy chuẩn đặt tên Branch Gitflow</span></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#161F2C] border border-[#202E42] text-outline font-label-sm text-label-sm truncate">DevOps / Gitflow</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-[#232D3E] text-outline font-label-sm text-label-sm">Thấp</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-outline font-bold">HP</div><span class="font-body-sm text-body-sm text-outline truncate">Hải Phong</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-emerald-500 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-xs">check_circle</span> Đã duyệt</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">checklist</span> 4/4</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#111722] border border-[#1C2638] hover:border-[#2A3B56] hover:bg-[#141C2A] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input checked="" class="w-4 h-4 rounded bg-primary-container text-on-primary-container focus:ring-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-outline line-through">#095</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md text-outline line-through hover:text-on-surface cursor-pointer truncate block">Báo cáo Đề cương chi tiết Bài tập lớn HK2 (Đã nộp Giảng viên)</span></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#161F2C] border border-[#202E42] text-outline font-label-sm text-label-sm truncate">Báo cáo Môn học</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-[#232D3E] text-outline font-label-sm text-label-sm">Cao</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-outline font-bold">LT</div><span class="font-body-sm text-body-sm text-outline truncate">Lê Thảo</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-emerald-500 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-xs">check_circle</span> 18 Th05</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">checklist</span> 2/2</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div><div class="grid grid-cols-1 lg:grid-cols-12 gap-3 px-4 py-3.5 items-center bg-[#111722] border border-[#1C2638] hover:border-[#2A3B56] hover:bg-[#141C2A] rounded-xl shadow-sm transition-all group"><div class="col-span-1 lg:col-span-5 flex items-center gap-3 min-w-0"><input checked="" class="w-4 h-4 rounded bg-primary-container text-on-primary-container focus:ring-0 cursor-pointer" type="checkbox"><span class="font-label-sm text-label-sm text-outline line-through">#092</span><div class="min-w-0 flex-1"><span class="font-body-md text-body-md text-outline line-through hover:text-on-surface cursor-pointer truncate block">Bộ nhận diện Design System &amp; Theme màu cam hổ phách TeamHub</span></div></div><div class="hidden lg:flex col-span-2 items-center"><span class="px-2.5 py-1 rounded-md bg-[#161F2C] border border-[#202E42] text-outline font-label-sm text-label-sm truncate">Design Tokens</span></div><div class="hidden lg:flex col-span-1 justify-center"><span class="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-[#232D3E] text-outline font-label-sm text-label-sm">Trung bình</span></div><div class="hidden lg:flex col-span-2 items-center gap-2"><div class="w-6 h-6 rounded-full bg-surface-container-highest ring-1 ring-[#262D3D] flex items-center justify-center font-label-sm text-[10px] text-outline font-bold">HA</div><span class="font-body-sm text-body-sm text-outline truncate">Huy Anh</span></div><div class="hidden lg:flex col-span-1 items-center gap-1"><span class="font-label-sm text-label-sm text-emerald-500 font-medium flex items-center gap-1"><span class="material-symbols-outlined text-xs">check_circle</span> Đã chốt</span></div><div class="hidden lg:flex col-span-1 justify-end items-center gap-2"><span class="flex items-center gap-1 font-label-sm text-[11px] text-outline px-2 py-0.5 rounded bg-[#161D2A] border border-[#232D3E]"><span class="material-symbols-outlined text-xs">checklist</span> 5/5</span><button class="p-1 rounded text-outline hover:text-on-surface opacity-0 group-hover:opacity-100 transition-opacity"><span class="material-symbols-outlined text-base">more_horiz</span></button></div></div><div class="p-3 text-center bg-[#131B28] border border-[#222E42] hover:bg-[#182335] rounded-xl transition-all cursor-pointer text-on-surface-variant font-label-md text-label-md flex items-center justify-center gap-2"><span class="material-symbols-outlined text-base text-primary">history</span><span class="">Xem thêm 5 công việc đã hoàn thành khác trong Sprint 2 &amp; 3</span></div></div></div>
+<!-- Quick New Task Inline Input Row -->
+<div class="bg-surface-container-low/70 hover:bg-surface-container-high/50 rounded-xl p-3 flex items-center gap-3 transition-colors cursor-pointer group shadow-sm" id="btn-quick-inline-add">
+<div class="w-7 h-7 rounded-lg bg-surface-container-high flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-lg">add</span>
+</div>
+<span class="font-body-md text-body-md text-outline group-hover:text-on-surface transition-colors flex-1">Nhấp để thêm nhanh công việc mới vào dự án...</span>
+<div class="flex items-center gap-2 text-outline">
+<kbd class="px-1.5 py-0.5 text-[10px] font-label-sm bg-surface-container rounded">Enter</kbd>
+<span class="font-label-sm text-label-sm hidden sm:inline">để lưu</span>
+</div>
+</div>
+<!-- Bottom Status Summary Bar -->
+<div class="mt-space-sm p-space-md bg-surface-container rounded-xl flex flex-wrap items-center justify-between gap-space-md shadow-sm">
+<div class="flex items-center gap-4 text-on-surface-variant font-label-md text-label-md">
+<span class="flex items-center gap-1.5 text-on-surface font-semibold">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+          Hiển thị 18 công việc
+        </span>
+<span class="text-outline-variant">•</span>
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-base">task_alt</span>
+          8 đã hoàn thành (44%)
+        </span>
+<span class="text-outline-variant">•</span>
+<span class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-base">schedule</span>
+          2 việc gần hạn hôm nay
+        </span>
+</div>
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-1 text-on-surface-variant hover:text-on-surface font-label-md text-label-md px-2 py-1 rounded hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-base">file_download</span>
+<span class="">Xuất Excel/CSV</span>
+</button>
+<button class="flex items-center gap-1 text-on-surface-variant hover:text-on-surface font-label-md text-label-md px-2 py-1 rounded hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-base">archive</span>
+<span class="">Lưu trữ</span>
+</button>
+</div>
+</div>
+</div>
+</div></main></div>
+
+
+</body></html>
