@@ -3,6 +3,7 @@ FROM node:24-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
+COPY src/theme ./src/theme
 RUN npm ci
 
 COPY . .
