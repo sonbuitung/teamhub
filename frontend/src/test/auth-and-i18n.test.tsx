@@ -1,4 +1,4 @@
-// Auth guard, Email/Password login, Registration, Google Sign-In, Logout, and VI/EN i18n switching tests.
+// Auth guard, Email/Password login, Registration, Google Sign-In, Logout, and sidebar VI/EN switch tests.
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -56,20 +56,38 @@ describe("Authentication and VI/EN i18n", () => {
     ).toBeVisible();
   });
 
-  it("switches UI language between VI and EN from the header", async () => {
+  it("switches UI language between VI and EN from the sidebar account menu switch", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRoutes />, "/projects");
     expect(
       await screen.findByRole("heading", { name: "Dự án của bạn" }),
     ).toBeVisible();
-    const langBtn = screen.getByRole("button", { name: "Chuyển ngôn ngữ" });
-    expect(langBtn).toHaveTextContent("VI");
-    await user.click(langBtn);
-    expect(langBtn).toHaveTextContent("EN");
+
+    await user.click(screen.getByRole("button", { name: "Mở điều hướng" }));
+    const drawer = await screen.findByRole("dialog");
+    await user.click(
+      within(drawer).getByRole("button", { name: "Tài khoản Hoàng Long" }),
+    );
+
+    const langSwitch = await screen.findByRole("switch", {
+      name: "Chuyển ngôn ngữ Anh-Việt",
+    });
+    expect(langSwitch).not.toBeChecked();
+
+    await user.click(langSwitch);
+    expect(langSwitch).toBeChecked();
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Your Projects" }),
-      ).toBeVisible(),
+        screen.getByRole("heading", { name: "Your Projects", hidden: true }),
+      ).toBeInTheDocument(),
+    );
+
+    await user.click(langSwitch);
+    expect(langSwitch).not.toBeChecked();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Dự án của bạn", hidden: true }),
+      ).toBeInTheDocument(),
     );
   });
 });

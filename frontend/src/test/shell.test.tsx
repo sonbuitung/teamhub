@@ -1,4 +1,4 @@
-// App shell layout invariants, keyboard Ctrl+K search, and live notification center behavior.
+// App shell layout invariants without global header, sidebar visibility rules, and user settings controls.
 import { fireEvent, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -6,9 +6,41 @@ import { AppRoutes } from "@/app/routes";
 import { renderWithProviders } from "./render";
 
 describe("App shell", () => {
-  it("keeps sidebar controls the same size when switching project sections", () => {
+  it("renders full-height layout without a top header bar and hides project selector on /projects", async () => {
+    renderWithProviders(<AppRoutes />, "/projects");
+    expect(
+      await screen.findByRole("heading", { name: "Dự án của bạn" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+
+    const sidebar = screen.getByLabelText("Thanh bên");
+    expect(
+      within(sidebar).queryByRole("button", {
+        name: "Chọn dự án",
+        hidden: true,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(sidebar).queryByRole("button", { name: "Trợ giúp", hidden: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(sidebar).getByRole("button", { name: "Thông báo", hidden: true }),
+    ).toBeInTheDocument();
+    expect(
+      within(sidebar).getByRole("button", {
+        name: "Tài khoản Hoàng Long",
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows project selector only inside a project and removes help button while keeping control sizes", () => {
     renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
     const sidebar = screen.getByLabelText("Thanh bên");
+    expect(
+      within(sidebar).queryByRole("button", { name: "Trợ giúp", hidden: true }),
+    ).not.toBeInTheDocument();
+
     for (const name of [
       "Trò chuyện",
       "Lịch & Cuộc họp",
@@ -36,7 +68,7 @@ describe("App shell", () => {
     }
   });
 
-  it("toggles the sidebar by keyboard and keeps its state when navigating", async () => {
+  it("toggles the sidebar by keyboard and keeps its state when navigating across projects", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
     const expand = screen.getByLabelText("Mở rộng thanh bên");
@@ -51,15 +83,17 @@ describe("App shell", () => {
     expect(collapse).toHaveTextContent("chevron_left");
     await user.keyboard(" ");
     expect(expand).toHaveAttribute("aria-expanded", "false");
-    await user.type(
-      screen.getByRole("textbox", { name: "Tìm kiếm" }),
-      "SmartLib",
-    );
-    await user.click(
-      within(screen.getByLabelText("Kết quả tìm kiếm")).getByRole("link", {
-        name: "SmartLib Thư Viện",
-      }),
-    );
+
+    // Navigate to another project through the mobile drawer selector
+    await user.click(screen.getByRole("button", { name: "Mở điều hướng" }));
+    const drawer = await screen.findByRole("dialog");
+    await user.click(within(drawer).getByRole("button", { name: "Chọn dự án" }));
+    const smartlibOption = await screen.findByRole("menuitem", {
+      name: "SmartLib Thư Viện",
+    });
+    await user.pointer({ target: smartlibOption, keys: "[MouseLeft>]" });
+    await user.pointer({ target: smartlibOption, keys: "[/MouseLeft]" });
+
     expect(
       await screen.findByRole("heading", { name: "SmartLib Thư Viện" }),
     ).toBeVisible();
@@ -88,46 +122,12 @@ describe("App shell", () => {
     },
   );
 
-  it("focuses search with Ctrl+K, filters projects and navigates to a result", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<AppRoutes />, "/projects");
-    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
-    const search = screen.getByRole("textbox", { name: "Tìm kiếm" });
-    expect(search).toHaveFocus();
-    await user.type(search, "SmartLib");
-    const results = screen.getByLabelText("Kết quả tìm kiếm");
-    expect(
-      within(results).queryByText("E-commerce Flutter"),
-    ).not.toBeInTheDocument();
-    await user.click(
-      within(results).getByRole("link", { name: "SmartLib Thư Viện" }),
-    );
-    expect(
-      await screen.findByRole("heading", { name: "SmartLib Thư Viện" }),
-    ).toBeVisible();
-    expect(search).toHaveValue("");
-    expect(screen.queryByLabelText("Kết quả tìm kiếm")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Bảng công việc", hidden: true }),
-    ).toHaveAttribute("href", "/projects/smartlib/board");
-  });
-
-  it("shows an empty search result and dismisses it with Escape", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<AppRoutes />, "/projects");
-    await user.type(
-      screen.getByRole("textbox", { name: "Tìm kiếm" }),
-      "unknown",
-    );
-    expect(screen.getByText("Không tìm thấy dự án")).toBeVisible();
-    await user.keyboard("{Escape}");
-    expect(screen.queryByText("Không tìm thấy dự án")).not.toBeInTheDocument();
-  });
-
-  it("opens live notifications center, marks all read, and restores focus", async () => {
+  it("opens live notifications center from sidebar user group, marks all read, and restores focus", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
-    const trigger = screen.getByRole("button", { name: "Thông báo" });
+    await user.click(screen.getByRole("button", { name: "Mở điều hướng" }));
+    const drawer = await screen.findByRole("dialog");
+    const trigger = within(drawer).getByRole("button", { name: "Thông báo" });
     await user.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "Thông báo" });
     expect(
@@ -143,7 +143,9 @@ describe("App shell", () => {
     );
     await user.keyboard("{Escape}");
     await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole("dialog", { name: "Thông báo" }),
+      ).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(trigger).toHaveFocus());
   });

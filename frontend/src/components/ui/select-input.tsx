@@ -66,7 +66,11 @@ export function SelectInput({
           {...props}
         />
         <Combobox.IndicatorGroup>
-          <Combobox.Trigger aria-label="Mở danh sách" />
+          <Combobox.Trigger
+            aria-label="Mở danh sách"
+            color="shell.muted"
+            _hover={{ color: "shell.fg" }}
+          />
         </Combobox.IndicatorGroup>
       </Combobox.Control>
       <Combobox.Positioner zIndex="popover">

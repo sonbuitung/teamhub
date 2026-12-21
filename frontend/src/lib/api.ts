@@ -624,6 +624,42 @@ export const tasksApi = {
     );
   },
 
+  reorderColumns(projectId: string, columnIds: string[]): Promise<KanbanColumn[]> {
+    return requestJson(
+      `/api/v1/projects/${projectId}/columns/reorder`,
+      { method: "PATCH", body: JSON.stringify({ columnIds }) },
+      () => {
+        const store = getFallbackStore();
+        const cols = ensureProjectFallbackColumns(projectId);
+        const byId = new Map(cols.map((c) => [c.id, c]));
+        const reordered: KanbanColumn[] = [];
+        const oldToNewPos = new Map<number, number>();
+
+        columnIds.forEach((id, newPos) => {
+          const found = byId.get(id);
+          if (found) {
+            oldToNewPos.set(found.position, newPos);
+            reordered.push({ ...found, position: newPos });
+          }
+        });
+
+        if (reordered.length === cols.length) {
+          store.columns[projectId] = reordered;
+          store.tasks
+            .filter((t) => t.projectId === projectId)
+            .forEach((t) => {
+              const mapped = oldToNewPos.get(t.column);
+              if (mapped !== undefined) {
+                t.column = mapped;
+              }
+            });
+          return reordered.map((c) => ({ ...c }));
+        }
+        return cols.map((c) => ({ ...c }));
+      },
+    );
+  },
+
   createTask(
     projectId: string,
     payload: {

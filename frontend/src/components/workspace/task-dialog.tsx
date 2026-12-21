@@ -17,6 +17,18 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { ShellIcon } from "@/components/layout/shell-primitives";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFieldLabelProps,
+  modalFooterProps,
+  modalGhostButtonProps,
+  modalHeaderProps,
+  modalInputProps,
+  modalPrimaryButtonProps,
+} from "@/components/ui/app-modal";
 import { DatePicker } from "@/components/ui/date-time-picker";
 import { SelectInput } from "@/components/ui/select-input";
 import type {
@@ -169,51 +181,40 @@ export function TaskDialog({
       size="lg"
     >
       <Portal>
-        <Dialog.Backdrop bg="#0b0f17cc" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            bg="shell.panel"
-            color="shell.fg"
-            border="1px solid"
-            borderColor="shell.border"
-            rounded="16px"
-            maxW="576px"
-            w="full"
-            fontFamily="'Inter Variable', sans-serif"
-            overflow="hidden"
-          >
+          <Dialog.Content {...modalContentProps} maxW="580px">
             <chakra.form onSubmit={submit} noValidate>
-              <Dialog.Header
-                px="8"
-                py="3"
-                bg="shell.card"
-                borderBottom="1px solid"
-                borderColor="shell.border"
-              >
-                <Dialog.Title fontSize="14px" fontWeight="700">
+              <Dialog.Header {...modalHeaderProps}>
+                <Dialog.Title fontSize="16px" fontWeight="700" pe="8">
                   <Box as="span" color="shell.amber" mr="2" aria-hidden="true">
                     ●
                   </Box>
                   {initialTask ? "Chỉnh sửa công việc" : "Thêm công việc mới"}
                 </Dialog.Title>
               </Dialog.Header>
-              <Dialog.Body p="8">
-                <Flex direction="column" gap="3">
+              <Dialog.Body {...modalBodyProps}>
+                <Flex direction="column" gap="4">
                   <Field.Root invalid={Boolean(errors.title)}>
-                    <Field.Label srOnly>Tiêu đề công việc</Field.Label>
+                    <Field.Label {...modalFieldLabelProps}>
+                      Tiêu đề công việc
+                    </Field.Label>
                     <Input
                       {...register("title")}
-                      {...controlStyle}
-                      placeholder="Tiêu đề công việc (ví dụ: Tích hợp thông báo đẩy Firebase)..."
+                      {...modalInputProps}
+                      h="40px"
+                      placeholder="Ví dụ: Tích hợp thông báo đẩy Firebase..."
                       fontWeight="600"
                     />
                     <Field.ErrorText>{errors.title?.message}</Field.ErrorText>
                   </Field.Root>
                   <Field.Root>
-                    <Field.Label srOnly>Mô tả chi tiết</Field.Label>
+                    <Field.Label {...modalFieldLabelProps}>
+                      Mô tả chi tiết
+                    </Field.Label>
                     <Textarea
                       {...register("description")}
-                      {...controlStyle}
+                      {...modalInputProps}
                       placeholder="Mô tả chi tiết mục tiêu, tiêu chí nghiệm thu, ghi chú kỹ thuật..."
                       rows={3}
                       resize="none"
@@ -222,14 +223,9 @@ export function TaskDialog({
                   <Grid
                     templateColumns={{ base: "1fr", sm: "repeat(2, minmax(0, 1fr))" }}
                     gap="3"
-                    pt="1"
                   >
                     <Field.Root>
-                      <Field.Label
-                        fontSize="11px"
-                        color="shell.muted"
-                        textTransform="uppercase"
-                      >
+                      <Field.Label {...modalFieldLabelProps}>
                         Cột bảng
                       </Field.Label>
                       <Controller
@@ -249,11 +245,7 @@ export function TaskDialog({
                       />
                     </Field.Root>
                     <Field.Root>
-                      <Field.Label
-                        fontSize="11px"
-                        color="shell.muted"
-                        textTransform="uppercase"
-                      >
+                      <Field.Label {...modalFieldLabelProps}>
                         Mức độ ưu tiên
                       </Field.Label>
                       <Controller
@@ -280,11 +272,7 @@ export function TaskDialog({
                       />
                     </Field.Root>
                     <Field.Root>
-                      <Field.Label
-                        fontSize="11px"
-                        color="shell.muted"
-                        textTransform="uppercase"
-                      >
+                      <Field.Label {...modalFieldLabelProps}>
                         Người thực hiện
                       </Field.Label>
                       <Controller
@@ -304,11 +292,7 @@ export function TaskDialog({
                       />
                     </Field.Root>
                     <Field.Root>
-                      <Field.Label
-                        fontSize="11px"
-                        color="shell.muted"
-                        textTransform="uppercase"
-                      >
+                      <Field.Label {...modalFieldLabelProps}>
                         Thời hạn (Deadline)
                       </Field.Label>
                       <Controller
@@ -321,56 +305,43 @@ export function TaskDialog({
                             onBlur={field.onBlur}
                             value={field.value}
                             onValueChange={field.onChange}
-                            {...controlStyle}
                           />
                         )}
                       />
                     </Field.Root>
                   </Grid>
                   <Field.Root>
-                    <Field.Label
-                      fontSize="11px"
-                      color="shell.muted"
-                      textTransform="uppercase"
-                    >
+                    <Field.Label {...modalFieldLabelProps}>
                       Nhãn (phân tách bằng dấu phẩy)
                     </Field.Label>
                     <Input
                       {...register("labelsText")}
-                      {...controlStyle}
+                      {...modalInputProps}
+                      h="38px"
                       placeholder="Backend, Auth, Sprint 4"
                     />
                   </Field.Root>
                 </Flex>
               </Dialog.Body>
               <Dialog.Footer
-                px="8"
-                py="3"
-                bg="shell.card"
-                borderTop="1px solid"
-                borderColor="shell.border"
+                {...modalFooterProps}
                 justifyContent="space-between"
                 flexWrap="wrap"
               >
-                <Text fontSize="11px" color="shell.muted">
+                <Text fontSize="11px" color="shell.subtle">
                   Đồng bộ thời gian thực qua WebSocket
                 </Text>
                 <Flex gap="2">
                   <Button
                     type="button"
-                    variant="ghost"
-                    color="shell.muted"
-                    fontSize="13px"
+                    {...modalGhostButtonProps}
                     onClick={onClose}
                   >
                     Hủy bỏ
                   </Button>
                   <Button
                     type="submit"
-                    bg="shell.amber"
-                    color="shell.canvas"
-                    fontSize="13px"
-                    fontWeight="700"
+                    {...modalPrimaryButtonProps}
                     gap="1"
                     disabled={isSubmitting}
                   >
@@ -380,8 +351,11 @@ export function TaskDialog({
                 </Flex>
               </Dialog.Footer>
             </chakra.form>
-            <Dialog.CloseTrigger asChild top="2" right="3">
-              <CloseButton aria-label="Đóng tạo công việc" />
+            <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+              <CloseButton
+                {...modalCloseButtonProps}
+                aria-label="Đóng tạo công việc"
+              />
             </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>

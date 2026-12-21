@@ -20,6 +20,13 @@ import { useI18n } from "@/app/i18n-context";
 import { notificationsApi } from "@/lib/api";
 import type { NotificationItem } from "@/lib/api-types";
 import { NOTIFICATIONS_QUERY_KEY } from "@/lib/query-keys";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalHeaderProps,
+} from "@/components/ui/app-modal";
 import { ShellIcon } from "./shell-primitives";
 
 export function NotificationsPopover({ radius }: { radius: string }) {
@@ -85,7 +92,9 @@ export function NotificationsPopover({ radius }: { radius: string }) {
           rounded={radius}
           boxSize="9"
           minW="9"
+          flexShrink="0"
           position="relative"
+          _hover={{ bg: "shell.card", color: "shell.fg" }}
         >
           <ShellIcon name="notifications" />
           {unreadCount > 0 && (
@@ -110,30 +119,14 @@ export function NotificationsPopover({ radius }: { radius: string }) {
         </IconButton>
       </Dialog.Trigger>
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.700" backdropFilter="blur(3px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            bg="shell.panel"
-            color="shell.fg"
-            borderWidth="1px"
-            borderColor="shell.border"
-            rounded="16px"
-            maxW="500px"
-            w="full"
-            overflow="hidden"
-            fontFamily="'Inter Variable', sans-serif"
-          >
-            <Dialog.Header
-              px="5"
-              py="4"
-              bg="shell.card"
-              borderBottomWidth="1px"
-              borderColor="shell.border"
-            >
-              <Flex w="full" align="center" justify="space-between" pe="8">
+          <Dialog.Content {...modalContentProps} maxW="520px">
+            <Dialog.Header {...modalHeaderProps}>
+              <Flex w="full" align="center" justify="space-between" pe="10">
                 <HStack gap="2">
                   <ShellIcon name="notifications_active" size={18} />
-                  <Dialog.Title fontSize="15px" fontWeight="700">
+                  <Dialog.Title fontSize="16px" fontWeight="700">
                     {t("app.notifications")}
                   </Dialog.Title>
                   {unreadCount > 0 && (
@@ -147,6 +140,7 @@ export function NotificationsPopover({ radius }: { radius: string }) {
                     size="xs"
                     variant="ghost"
                     color="shell.amberText"
+                    _hover={{ bg: "#1c2638" }}
                     onClick={() => markAllMutation.mutate()}
                   >
                     {t("app.markAllRead")}
@@ -154,7 +148,7 @@ export function NotificationsPopover({ radius }: { radius: string }) {
                 )}
               </Flex>
             </Dialog.Header>
-            <Dialog.Body p="4" maxH="420px" overflowY="auto">
+            <Dialog.Body {...modalBodyProps} maxH="440px">
               {notifications.length === 0 ? (
                 <Stack align="center" py="8" gap="2" color="shell.muted">
                   <ShellIcon name="notifications_none" size={28} />
@@ -204,8 +198,11 @@ export function NotificationsPopover({ radius }: { radius: string }) {
                 </Stack>
               )}
             </Dialog.Body>
-            <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-              <CloseButton aria-label={t("common.close")} />
+            <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+              <CloseButton
+                {...modalCloseButtonProps}
+                aria-label={t("common.close")}
+              />
             </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>

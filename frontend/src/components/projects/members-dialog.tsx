@@ -17,6 +17,16 @@ import { useAuth } from "@/app/auth-context";
 import { useI18n } from "@/app/i18n-context";
 import { useWorkspace } from "@/app/workspace-context";
 import { ShellIcon } from "@/components/layout/shell-primitives";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalHeaderProps,
+  modalOutlineButtonProps,
+  modalPrimaryButtonProps,
+  modalSectionLabelProps,
+} from "@/components/ui/app-modal";
 import { SelectInput } from "@/components/ui/select-input";
 import { authApi, projectsApi } from "@/lib/api";
 import type { ProjectRole } from "@/lib/api-types";
@@ -107,44 +117,28 @@ export function MembersDialog({
       placement="center"
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            bg="shell.panel"
-            color="shell.fg"
-            borderWidth="1px"
-            borderColor="shell.border"
-            rounded="16px"
-            maxW="560px"
-            w="full"
-            overflow="hidden"
-            fontFamily="'Inter Variable', sans-serif"
-          >
-            <Dialog.Header
-              px="5"
-              py="4"
-              bg="shell.card"
-              borderBottomWidth="1px"
-              borderColor="shell.border"
-            >
-              <Dialog.Title fontSize="15px" fontWeight="700">
+          <Dialog.Content {...modalContentProps} maxW="580px">
+            <Dialog.Header {...modalHeaderProps}>
+              <Dialog.Title fontSize="16px" fontWeight="700" pe="8">
                 {projectId
                   ? `${t("members.title")} — ${project?.name ?? projectId}`
                   : "Thành viên tổ chức (KTPM)"}
               </Dialog.Title>
             </Dialog.Header>
-            <Dialog.Body p="5" maxH="480px" overflowY="auto">
+            <Dialog.Body {...modalBodyProps}>
               <Stack gap="4">
                 {projectId && project && (
                   <Stack
                     p="3.5"
                     rounded="12px"
-                    bg="shell.card"
+                    bg="#0e1422"
                     borderWidth="1px"
                     borderColor="shell.amberBorder"
                     gap="2"
                   >
-                    <Text fontSize="11px" color="shell.muted" textTransform="uppercase">
+                    <Text {...modalSectionLabelProps}>
                       {t("members.inviteCode")}
                     </Text>
                     <Flex align="center" justify="space-between" gap="2" flexWrap="wrap">
@@ -159,9 +153,7 @@ export function MembersDialog({
                       <HStack gap="2">
                         <Button
                           size="xs"
-                          bg="shell.amber"
-                          color="shell.canvas"
-                          fontWeight="700"
+                          {...modalPrimaryButtonProps}
                           onClick={copyInviteCode}
                         >
                           {t("members.copyCode")}
@@ -169,9 +161,7 @@ export function MembersDialog({
                         {canManageInvite && (
                           <Button
                             size="xs"
-                            variant="outline"
-                            borderColor="shell.border"
-                            color="shell.fg"
+                            {...modalOutlineButtonProps}
                             onClick={() => regenerateMutation.mutate()}
                           >
                             {t("members.regenerateCode")}
@@ -332,8 +322,11 @@ export function MembersDialog({
                 )}
               </Stack>
             </Dialog.Body>
-            <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-              <CloseButton aria-label={t("common.close")} />
+            <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+              <CloseButton
+                {...modalCloseButtonProps}
+                aria-label={t("common.close")}
+              />
             </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>

@@ -16,8 +16,8 @@ const role = (name: keyof typeof design.colors) => ({
 });
 const focus = {
   outline: "2px solid",
-  outlineColor: "accent.fg",
-  outlineOffset: "3px",
+  outlineColor: "shell.amber",
+  outlineOffset: "2px",
 };
 const panel = {
   bg: "bg.panel",
@@ -27,14 +27,18 @@ const panel = {
 };
 export const config = defineConfig({
   globalCss: {
-    html: { colorScheme: "dark", bg: "bg.canvas" },
+    html: {
+      colorScheme: "dark",
+      bg: "bg.canvas",
+      "--chakra-colors-focus-ring": "#f59e0b",
+    },
     body: {
       bg: "bg.canvas",
       color: "fg.default",
       fontFamily: "body",
       textStyle: "body-md",
     },
-    "a, button, input, [tabindex]": { _focusVisible: focus },
+    "a, button, input, textarea, select, [tabindex]": { _focusVisible: focus },
     "*, *::before, *::after": {
       _motionReduce: {
         animationDuration: "0.01ms !important",
@@ -83,18 +87,37 @@ export const config = defineConfig({
           unread: { value: "#f87171" },
         },
         bg: {
+          DEFAULT: role("background"),
           canvas: role("background"),
           panel: role("surface-container-low"),
           card: role("surface-container"),
+          subtle: role("surface-container-low"),
+          muted: role("surface-container"),
+          emphasized: role("surface-container-high"),
+          inverted: role("inverse-surface"),
           overlay: role("surface-container-high"),
           hover: role("surface-container-highest"),
         },
         fg: {
+          DEFAULT: role("on-surface"),
           default: role("on-surface"),
           muted: role("on-surface-variant"),
           subtle: role("outline"),
+          inverted: role("inverse-on-surface"),
         },
-        border: { subtle: role("outline-variant"), default: role("outline") },
+        border: {
+          DEFAULT: role("outline-variant"),
+          subtle: role("outline-variant"),
+          muted: role("outline-variant"),
+          emphasized: role("outline"),
+          default: role("outline"),
+        },
+        gray: {
+          subtle: { value: "#18202f" },
+          muted: { value: "#1e293b" },
+          emphasized: { value: "#262d3d" },
+          focusRing: { value: "#f59e0b" },
+        },
         accent: {
           fg: role("primary"),
           solid: role("primary-container"),
@@ -139,6 +162,7 @@ export const config = defineConfig({
         base: {
           borderRadius: "md",
           fontWeight: "500",
+          focusRingColor: "shell.amber",
           _focusVisible: focus,
           _disabled: { opacity: 0.4, cursor: "not-allowed" },
         },
@@ -149,16 +173,30 @@ export const config = defineConfig({
               color: "accent.contrast",
               _hover: { bg: "accent.fg" },
               _active: { bg: "primary-fixed-dim" },
+              _expanded: { bg: "accent.fg", color: "accent.contrast" },
             },
             outline: {
               ...panel,
-              _hover: { bg: "bg.hover" },
-              _active: { bg: "bg.overlay" },
+              _hover: { bg: "shell.card", borderColor: "shell.amberBorder" },
+              _active: { bg: "shell.border" },
+              _expanded: {
+                bg: "shell.card",
+                borderColor: "shell.amberBorder",
+                color: "shell.amberText",
+              },
             },
             ghost: {
               color: "fg.muted",
-              _hover: { bg: "bg.hover", color: "fg.default" },
-              _active: { bg: "bg.overlay" },
+              _hover: { bg: "shell.card", color: "shell.fg" },
+              _active: { bg: "shell.border", color: "shell.fg" },
+              _expanded: { bg: "shell.card", color: "shell.amberText" },
+              _focusVisible: { ...focus, bg: "shell.card" },
+            },
+            plain: {
+              color: "shell.fg",
+              _hover: { bg: "shell.card", color: "shell.fg" },
+              _active: { bg: "shell.border" },
+              _expanded: { bg: "shell.card", color: "shell.amberText" },
             },
           },
         },
@@ -169,9 +207,26 @@ export const config = defineConfig({
           bg: "bg.canvas",
           borderColor: "border.subtle",
           rounded: "md",
+          focusRingColor: "shell.amber",
           _focusVisible: {
-            borderColor: "accent.fg",
-            outlineColor: "accent.fg",
+            borderColor: "shell.amber",
+            outline: "1px solid",
+            outlineColor: "shell.amber",
+          },
+          _invalid: { borderColor: "status.error" },
+          _disabled: { opacity: 0.4 },
+        },
+      }),
+      textarea: defineRecipe({
+        base: {
+          bg: "bg.canvas",
+          borderColor: "border.subtle",
+          rounded: "md",
+          focusRingColor: "shell.amber",
+          _focusVisible: {
+            borderColor: "shell.amber",
+            outline: "1px solid",
+            outlineColor: "shell.amber",
           },
           _invalid: { borderColor: "status.error" },
           _disabled: { opacity: 0.4 },
@@ -209,8 +264,20 @@ export const config = defineConfig({
           item: {
             color: "fg.default",
             rounded: "md",
-            _highlighted: { bg: "bg.hover", color: "accent.fg" },
+            _highlighted: { bg: "shell.card", color: "shell.amberText" },
           },
+        },
+      }),
+      breadcrumb: defineSlotRecipe({
+        slots: ["link", "separator", "currentLink"],
+        base: {
+          link: {
+            color: "shell.muted",
+            _hover: { color: "shell.amberText", textDecoration: "none" },
+            _focusVisible: focus,
+          },
+          separator: { color: "shell.subtle" },
+          currentLink: { color: "shell.fg", fontWeight: "600" },
         },
       }),
       drawer: defineSlotRecipe({

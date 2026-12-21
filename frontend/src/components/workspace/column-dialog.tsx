@@ -20,6 +20,18 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { ShellIcon } from "@/components/layout/shell-primitives";
 import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFieldLabelProps,
+  modalFooterProps,
+  modalGhostButtonProps,
+  modalHeaderProps,
+  modalInputProps,
+  modalPrimaryButtonProps,
+} from "@/components/ui/app-modal";
+import {
   COLUMN_COLOR_PRESETS,
   DEFAULT_COLUMN_ACCENT_HEX,
   getColumnAccentStyles,
@@ -283,115 +295,107 @@ export function ColumnDialog({
       placement="center"
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            bg="shell.panel"
-            color="shell.fg"
-            borderWidth="1px"
-            borderColor="shell.border"
-            rounded="16px"
-            maxW="420px"
-            w="full"
-            p="5"
-          >
-            <Dialog.Header p="0" mb="4">
-              <Dialog.Title fontSize="15px" fontWeight="700">
-                {column ? "Chỉnh sửa cột Kanban" : "Thêm cột trạng thái mới"}
-              </Dialog.Title>
-            </Dialog.Header>
+          <Dialog.Content {...modalContentProps} maxW="440px">
             <chakra.form onSubmit={submit} noValidate>
-              <Stack gap="4">
-                <Field.Root invalid={Boolean(errors.title)}>
-                  <Field.Label fontSize="12px">Tên cột</Field.Label>
-                  <Input
-                    {...register("title")}
-                    placeholder="Ví dụ: Kiểm thử UAT"
-                    bg="shell.card"
-                    borderColor="shell.border"
-                    color="shell.fg"
-                    rounded="10px"
-                  />
-                  <Field.ErrorText>{errors.title?.message}</Field.ErrorText>
-                </Field.Root>
+              <Dialog.Header {...modalHeaderProps}>
+                <Dialog.Title fontSize="16px" fontWeight="700" pe="8">
+                  {column ? "Chỉnh sửa cột Kanban" : "Thêm cột trạng thái mới"}
+                </Dialog.Title>
+              </Dialog.Header>
 
-                {/* Live column header preview */}
-                <Box
-                  rounded="12px"
-                  overflow="hidden"
-                  borderWidth="1px"
-                  borderColor={previewAccent.columnBorder}
-                  bg="shell.panel"
-                >
-                  <Flex
-                    justify="space-between"
-                    align="center"
-                    px="3.5"
-                    py="2.5"
+              <Dialog.Body {...modalBodyProps}>
+                <Stack gap="4">
+                  <Field.Root invalid={Boolean(errors.title)}>
+                    <Field.Label {...modalFieldLabelProps}>Tên cột</Field.Label>
+                    <Input
+                      {...register("title")}
+                      {...modalInputProps}
+                      h="38px"
+                      placeholder="Ví dụ: Kiểm thử UAT"
+                    />
+                    <Field.ErrorText>{errors.title?.message}</Field.ErrorText>
+                  </Field.Root>
+
+                  {/* Live column header preview */}
+                  <Box
+                    rounded="12px"
+                    overflow="hidden"
+                    borderWidth="1px"
+                    borderColor={previewAccent.columnBorder}
                     bg="shell.panel"
-                    bgImage={previewAccent.headerBg}
-                    borderTopWidth="3px"
-                    borderTopColor={previewAccent.hex}
-                    borderBottomWidth="1px"
-                    borderBottomColor={previewAccent.headerBorderBottom}
                   >
-                    <HStack gap="2" minW="0">
-                      <Box
-                        boxSize="2.5"
-                        rounded="full"
-                        bg={previewAccent.hex}
-                        boxShadow={previewAccent.dotGlow}
-                        flexShrink="0"
-                      />
-                      <Text fontSize="12.5px" fontWeight="700" color="shell.fg" truncate>
-                        {watchedTitle?.trim() || "Xem trước cột trạng thái"}
+                    <Flex
+                      justify="space-between"
+                      align="center"
+                      px="3.5"
+                      py="2.5"
+                      bg="shell.panel"
+                      bgImage={previewAccent.headerBg}
+                      borderTopWidth="3px"
+                      borderTopColor={previewAccent.hex}
+                      borderBottomWidth="1px"
+                      borderBottomColor={previewAccent.headerBorderBottom}
+                    >
+                      <HStack gap="2" minW="0">
+                        <Box
+                          boxSize="2.5"
+                          rounded="full"
+                          bg={previewAccent.hex}
+                          boxShadow={previewAccent.dotGlow}
+                          flexShrink="0"
+                        />
+                        <Text fontSize="12.5px" fontWeight="700" color="shell.fg" truncate>
+                          {watchedTitle?.trim() || "Xem trước cột trạng thái"}
+                        </Text>
+                        <Badge
+                          bg={previewAccent.badgeBg}
+                          color="shell.fg"
+                          borderWidth="1px"
+                          borderColor={previewAccent.badgeBorder}
+                          rounded="full"
+                          fontFamily="mono"
+                          fontSize="10px"
+                          px="2"
+                        >
+                          0
+                        </Badge>
+                      </HStack>
+                      <Text fontSize="11px" fontFamily="mono" color="shell.muted">
+                        {previewAccent.hex.toUpperCase()}
                       </Text>
-                      <Badge
-                        bg={previewAccent.badgeBg}
-                        color="shell.fg"
-                        borderWidth="1px"
-                        borderColor={previewAccent.badgeBorder}
-                        rounded="full"
-                        fontFamily="mono"
-                        fontSize="10px"
-                        px="2"
-                      >
-                        0
-                      </Badge>
-                    </HStack>
-                    <Text fontSize="11px" fontFamily="mono" color="shell.muted">
-                      {previewAccent.hex.toUpperCase()}
-                    </Text>
-                  </Flex>
-                </Box>
+                    </Flex>
+                  </Box>
 
-                <Field.Root invalid={Boolean(errors.accentColor)}>
-                  <Field.Label fontSize="12px">Màu nhấn</Field.Label>
-                  <Controller
-                    name="accentColor"
-                    control={control}
-                    render={({ field }) => (
-                      <ColumnColorPicker
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
-                  <Field.ErrorText>{errors.accentColor?.message}</Field.ErrorText>
-                </Field.Root>
+                  <Field.Root invalid={Boolean(errors.accentColor)}>
+                    <Field.Label {...modalFieldLabelProps}>Màu nhấn</Field.Label>
+                    <Controller
+                      name="accentColor"
+                      control={control}
+                      render={({ field }) => (
+                        <ColumnColorPicker
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    />
+                    <Field.ErrorText>{errors.accentColor?.message}</Field.ErrorText>
+                  </Field.Root>
+                </Stack>
+              </Dialog.Body>
 
-                <HStack justify="end" gap="2" pt="1">
-                  <Button variant="ghost" onClick={onClose}>
-                    Hủy bỏ
-                  </Button>
-                  <Button type="submit" bg="shell.amber" color="shell.canvas">
-                    Lưu cột
-                  </Button>
-                </HStack>
-              </Stack>
+              <Dialog.Footer {...modalFooterProps} justifyContent="flex-end">
+                <Button type="button" {...modalGhostButtonProps} onClick={onClose}>
+                  Hủy bỏ
+                </Button>
+                <Button type="submit" {...modalPrimaryButtonProps}>
+                  Lưu cột
+                </Button>
+              </Dialog.Footer>
             </chakra.form>
-            <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-              <CloseButton aria-label="Đóng" />
+            <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+              <CloseButton {...modalCloseButtonProps} aria-label="Đóng" />
             </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>

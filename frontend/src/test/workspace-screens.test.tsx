@@ -1,5 +1,5 @@
-// Live Kanban board and Team Chat behavior: columns, task creation, filters, channels, messaging.
-import { fireEvent, screen, within, waitFor } from "@testing-library/react";
+// Live Kanban board and 2-sided Team Chat behavior: columns, filters, rich-text composer, emoji picker, channels.
+import { screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "@/app/routes";
@@ -61,29 +61,16 @@ describe("Workspace screens (Board & Chat)", () => {
     ).toBeVisible();
   });
 
-  it.each([
-    "/projects",
-    "/projects/teamhub/board",
-    "/projects/teamhub/calendar",
-    "/projects/teamhub/chat",
-  ])("hides the duplicate header create button on %s", async (route) => {
-    renderWithProviders(<AppRoutes />, route);
-    expect(
-      screen.queryByRole("button", { name: "Tạo mới" }),
-    ).not.toBeInTheDocument();
-  });
+  it("renders 2-sided chat messages with others on the left and own messages on the right", async () => {
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/chat");
+    const log = await screen.findByRole("log", { name: "Tin nhắn" });
+    await within(log).findByText(/module Pub\/Sub/);
 
-  it("shows header create button on overview and opens task creation on the board", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<AppRoutes />, "/projects/teamhub/overview");
-    await user.click(screen.getByRole("button", { name: "Tạo mới" }));
-    expect(
-      await screen.findByRole("dialog", { name: "Thêm công việc mới" }),
-    ).toBeVisible();
-    await user.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-    );
+    const leftMessages = log.querySelectorAll('[data-message-side="left"]');
+    const rightMessages = log.querySelectorAll('[data-message-side="right"]');
+    expect(leftMessages.length).toBeGreaterThan(0);
+    expect(rightMessages.length).toBeGreaterThan(0);
+    expect(rightMessages[0]).toHaveTextContent("Hoàng Long");
   });
 
   it("sends trimmed messages, ignores whitespace and keeps Shift+Enter as a newline", async () => {
@@ -92,15 +79,53 @@ describe("Workspace screens (Board & Chat)", () => {
     const log = await screen.findByRole("log", { name: "Tin nhắn" });
     await within(log).findByText(/module Pub\/Sub/);
     const input = screen.getByRole("textbox", { name: "Tin nhắn" });
+    await user.click(input);
     await user.type(input, "   ");
     await user.keyboard("{Enter}");
-    await user.clear(input);
+    expect(input.textContent?.trim()).toBe("");
+
+    input.textContent = "";
     await user.type(input, "Chào team");
     await user.keyboard("{Shift>}{Enter}{/Shift}");
-    expect(input).toHaveValue("Chào team\n");
+    expect(input.querySelector("br")).not.toBeNull();
     await user.keyboard("{Enter}");
     expect(await within(log).findByText("Chào team")).toBeVisible();
-    expect(input).toHaveValue("");
+    expect(input.textContent).toBe("");
+  });
+
+  it("applies WYSIWYG bold/italic without markdown symbols and inserts emojis from the picker panel", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/chat");
+    const log = await screen.findByRole("log", { name: "Tin nhắn" });
+    await within(log).findByText(/module Pub\/Sub/);
+
+    const input = screen.getByRole("textbox", { name: "Tin nhắn" });
+    await user.click(input);
+
+    // Click Bold button and type formatted text — should NOT insert **
+    await user.click(screen.getByRole("button", { name: "In đậm (Ctrl+B)" }));
+    await user.keyboard("Quan trọng");
+    expect(input.textContent).not.toContain("**");
+    expect(input.querySelector("strong, b")).not.toBeNull();
+
+    // Open Emoji Picker panel, switch category, and pick an emoji
+    await user.click(
+      screen.getByRole("button", { name: "Biểu tượng cảm xúc" }),
+    );
+    const picker = await screen.findByLabelText("Bảng biểu tượng cảm xúc");
+    await user.click(within(picker).getByRole("tab", { name: "Cử chỉ & Cảm xúc" }));
+    await user.click(within(picker).getByRole("button", { name: "Chèn biểu tượng 🚀" }));
+
+    await user.click(screen.getByRole("button", { name: "Gửi" }));
+
+    await waitFor(() => {
+      const strongs = Array.from(log.querySelectorAll("strong"));
+      expect(strongs.some((el) => el.textContent?.includes("Quan trọng"))).toBe(
+        true,
+      );
+    });
+    expect(within(log).getByText(/🚀/)).toBeVisible();
+    expect(log.textContent).not.toContain("**");
   });
 
   it("selects channels and navigates to Kanban in the current project", async () => {
@@ -114,7 +139,7 @@ describe("Workspace screens (Board & Chat)", () => {
       await screen.findByRole("heading", { name: "general" }),
     ).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Tin nhắn" })).toHaveAttribute(
-      "placeholder",
+      "data-placeholder",
       expect.stringContaining("#general"),
     );
     await user.click(screen.getByRole("button", { name: /Mở bảng Kanban/ }));
@@ -131,18 +156,22 @@ describe("Workspace screens (Board & Chat)", () => {
     renderWithProviders(<AppRoutes />, "/projects/teamhub/chat");
     await screen.findByText(/module Pub\/Sub/);
     const input = screen.getByRole("textbox", { name: "Tin nhắn" });
-    fireEvent.change(input, { target: { value: "Riêng TeamHub" } });
+    await user.click(input);
+    await user.type(input, "Riêng TeamHub");
     await user.click(screen.getByRole("button", { name: "Gửi" }));
     expect(await screen.findByText("Riêng TeamHub")).toBeVisible();
-    await user.type(
-      screen.getByRole("textbox", { name: "Tìm kiếm" }),
-      "SmartLib",
+
+    await user.click(screen.getByRole("button", { name: "Mở điều hướng" }));
+    const drawer = await screen.findByRole("dialog");
+    await user.click(within(drawer).getByRole("button", { name: "Chọn dự án" }));
+    const smartlibOption = await screen.findByRole("menuitem", {
+      name: "SmartLib Thư Viện",
+    });
+    await user.pointer({ target: smartlibOption, keys: "[MouseLeft>]" });
+    await user.pointer({ target: smartlibOption, keys: "[/MouseLeft]" });
+
+    await waitFor(() =>
+      expect(screen.queryByText("Riêng TeamHub")).not.toBeInTheDocument(),
     );
-    await user.click(
-      within(screen.getByLabelText("Kết quả tìm kiếm")).getByRole("link", {
-        name: "SmartLib Thư Viện",
-      }),
-    );
-    expect(screen.queryByText("Riêng TeamHub")).not.toBeInTheDocument();
   });
 });

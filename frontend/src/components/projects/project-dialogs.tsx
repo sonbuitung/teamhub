@@ -22,10 +22,20 @@ import { ShellIcon } from "@/components/layout/shell-primitives";
 import {
   catalogButton,
   catalogPanel,
-  catalogPrimary,
   catalogVariables,
 } from "./catalog-styles";
 
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFieldLabelProps,
+  modalFooterProps,
+  modalGhostButtonProps,
+  modalHeaderProps,
+  modalPrimaryButtonProps,
+} from "@/components/ui/app-modal";
 import { DatePicker } from "@/components/ui/date-time-picker";
 const projectSchema = z.object({
   name: z
@@ -146,49 +156,44 @@ export function ProjectFormDialog({
       initialFocusEl={() => document.getElementById("project-name")}
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
           <Dialog.Content
-            {...catalogPanel}
+            {...modalContentProps}
             css={catalogVariables}
-            color="shell.fg"
-            fontFamily="'Inter Variable', sans-serif"
-            maxW="512px"
-            overflow="hidden"
+            maxW="520px"
           >
-            <Dialog.Header
-              bg="shell.card"
-              borderBottomWidth="1px"
-              borderColor="shell.border"
-              p="5"
-            >
-              <HStack gap="3" pe="6">
-                <Box
-                  bg="shell.amber"
-                  color="shell.canvas"
-                  rounded="12px"
-                  p="2"
-                  display="flex"
-                >
-                  <ShellIcon name="create_new_folder" />
-                </Box>
-                <Box>
-                  <Dialog.Title
-                    fontSize="14px"
-                    fontFamily="'Plus Jakarta Sans Variable', sans-serif"
-                    fontWeight="700"
+            <form onSubmit={submit} noValidate>
+              <Dialog.Header {...modalHeaderProps}>
+                <HStack gap="3" pe="8">
+                  <Box
+                    bg="shell.amberBg"
+                    color="shell.amber"
+                    borderWidth="1px"
+                    borderColor="shell.amberBorder"
+                    rounded="10px"
+                    p="2"
+                    display="flex"
+                    flexShrink="0"
                   >
-                    {project ? "Chỉnh sửa dự án" : "Khởi tạo dự án mới"}
-                  </Dialog.Title>
-                  <Dialog.Description fontSize="11px" color="shell.muted">
-                    Tạo không gian làm việc độc lập với Bảng việc, Chat và Lịch
-                    trình riêng
-                  </Dialog.Description>
-                </Box>
-              </HStack>
-            </Dialog.Header>
-            <Box asChild p="5">
-              <form onSubmit={submit} noValidate>
+                    <ShellIcon name="create_new_folder" size={18} />
+                  </Box>
+                  <Box>
+                    <Dialog.Title
+                      fontSize="16px"
+                      fontFamily="'Plus Jakarta Sans Variable', sans-serif"
+                      fontWeight="700"
+                    >
+                      {project ? "Chỉnh sửa dự án" : "Khởi tạo dự án mới"}
+                    </Dialog.Title>
+                    <Dialog.Description fontSize="12px" color="shell.muted">
+                      Tạo không gian làm việc độc lập với Bảng việc, Chat và Lịch
+                      trình riêng
+                    </Dialog.Description>
+                  </Box>
+                </HStack>
+              </Dialog.Header>
+              <Dialog.Body {...modalBodyProps}>
                 <Stack gap="4">
                   <Field.Root invalid={!!errors.name} required>
                     {submitError && (
@@ -196,7 +201,7 @@ export function ProjectFormDialog({
                         {submitError}
                       </Text>
                     )}
-                    <Field.Label htmlFor="project-name" fontSize="12px">
+                    <Field.Label htmlFor="project-name" {...modalFieldLabelProps}>
                       Tên dự án <Field.RequiredIndicator color="shell.unread" />
                     </Field.Label>
                     <Input
@@ -208,7 +213,7 @@ export function ProjectFormDialog({
                     <Field.ErrorText>{errors.name?.message}</Field.ErrorText>
                   </Field.Root>
                   <Field.Root invalid={!!errors.description}>
-                    <Field.Label htmlFor="project-description" fontSize="12px">
+                    <Field.Label htmlFor="project-description" {...modalFieldLabelProps}>
                       Mô tả tóm tắt
                     </Field.Label>
                     <Textarea
@@ -229,7 +234,7 @@ export function ProjectFormDialog({
                     gap="3"
                   >
                     <Field.Root>
-                      <Field.Label htmlFor="project-deadline" fontSize="12px">
+                      <Field.Label htmlFor="project-deadline" {...modalFieldLabelProps}>
                         Hạn chót (Deadline)
                       </Field.Label>
                       <Controller
@@ -243,13 +248,13 @@ export function ProjectFormDialog({
                             onBlur={field.onBlur}
                             value={field.value}
                             onValueChange={field.onChange}
-                            {...fieldStyle}
+                            h="40px"
                           />
                         )}
                       />
                     </Field.Root>
                     <Field.Root invalid={!!errors.tag}>
-                      <Field.Label htmlFor="project-tag" fontSize="12px">
+                      <Field.Label htmlFor="project-tag" {...modalFieldLabelProps}>
                         Nhãn / Học kỳ
                       </Field.Label>
                       <Input
@@ -261,29 +266,27 @@ export function ProjectFormDialog({
                       <Field.ErrorText>{errors.tag?.message}</Field.ErrorText>
                     </Field.Root>
                   </Grid>
-                  <HStack
-                    justify="end"
-                    gap="2.5"
-                    pt="3"
-                    borderTopWidth="1px"
-                    borderColor="shell.border"
-                  >
-                    <Button {...catalogButton} onClick={onClose}>
-                      Hủy bỏ
-                    </Button>
-                    <Button type="submit" {...catalogPrimary} disabled={saving}>
-                      <ShellIcon name="check" size={14} />
-                      {project ? "Lưu thay đổi" : "Khởi tạo dự án"}
-                    </Button>
-                  </HStack>
                 </Stack>
-              </form>
-            </Box>
-            <Dialog.CloseTrigger asChild position="absolute" top="4" right="3">
+              </Dialog.Body>
+              <Dialog.Footer {...modalFooterProps} justifyContent="flex-end">
+                <Button type="button" {...modalGhostButtonProps} onClick={onClose}>
+                  Hủy bỏ
+                </Button>
+                <Button
+                  type="submit"
+                  {...modalPrimaryButtonProps}
+                  gap="1.5"
+                  disabled={saving}
+                >
+                  <ShellIcon name="check" size={14} />
+                  {project ? "Lưu thay đổi" : "Khởi tạo dự án"}
+                </Button>
+              </Dialog.Footer>
+            </form>
+            <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
               <CloseButton
+                {...modalCloseButtonProps}
                 aria-label="Đóng biểu mẫu dự án"
-                variant="ghost"
-                color="shell.muted"
               />
             </Dialog.CloseTrigger>
           </Dialog.Content>

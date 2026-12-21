@@ -8,7 +8,7 @@ export const messages = {
     "app.yourProjects": "Dự án của bạn",
     "app.projectsSubtitle":
       "Mỗi dự án là một không gian làm việc độc lập với Bảng Kanban, Kênh chat và Lịch trình riêng biệt.",
-    "app.createProject": "+ Tạo dự án mới",
+    "app.createProject": "Tạo dự án mới",
     "app.joinInvite": "Tham gia bằng mã mời",
     "app.notifications": "Thông báo",
     "app.markAllRead": "Đánh dấu tất cả đã đọc",

@@ -19,6 +19,7 @@ from app.modules.tasks.schemas import (
     CreateTaskCommentRequest,
     CreateTaskRequest,
     MoveTaskRequest,
+    ReorderKanbanColumnsRequest,
     UpdateTaskRequest,
 )
 from app.pubsub.broker import PubSubBroker, get_pubsub_broker
@@ -158,6 +159,51 @@ class TaskService:
 
         self.store.persist()
         return {"deleted": True, "columnId": column_id}
+
+    # Đổi thứ tự các cột Kanban theo danh sách column_ids và tự động ánh xạ lại chỉ số cột của toàn bộ công việc
+    def reorder_columns(
+        self,
+        project_id: str,
+        actor_id: str,
+        payload: ReorderKanbanColumnsRequest | dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        project_id = self._ensure_project_exists(project_id)
+        role = self.store.get_member_role(project_id, actor_id)
+        if role is None:
+            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
+
+        req = (
+            payload
+            if isinstance(payload, ReorderKanbanColumnsRequest)
+            else ReorderKanbanColumnsRequest.from_dict(payload)
+        )
+        columns = sorted(self.store.kanban_columns.get(project_id, []), key=lambda c: c.position)
+        col_by_id = {col.id: col for col in columns}
+        if len(req.column_ids) != len(columns) or set(req.column_ids) != set(col_by_id.keys()):
+            raise ValidationError("Danh sách cột sắp xếp phải chứa đầy đủ các cột hiện có của dự án.")
+
+        old_to_new_pos: dict[int, int] = {}
+        reordered: list[KanbanColumnEntity] = []
+        for new_pos, col_id in enumerate(req.column_ids):
+            col = col_by_id[col_id]
+            old_to_new_pos[col.position] = new_pos
+            col.position = new_pos
+            reordered.append(col)
+
+        self.store.kanban_columns[project_id] = reordered
+        for task in self.store.tasks.values():
+            if task.project_id == project_id and task.column_index in old_to_new_pos:
+                task.column_index = old_to_new_pos[task.column_index]
+
+        self.store.persist()
+        serialized = [asdict(col) for col in reordered]
+        self.broker.publish(
+            topic="task.columns_reordered",
+            project_id=project_id,
+            actor_id=actor_id,
+            payload={"column_ids": req.column_ids},
+        )
+        return serialized
 
     # Lấy dữ liệu bảng công việc ở cả hai chế độ Kanban Board (nhóm theo cột) và Task List (danh sách phẳng + nhóm)
     def list_tasks(

@@ -313,7 +313,6 @@ export function ProjectsPage() {
             <ProjectCard
               key={project.id}
               project={project}
-              onEdit={openEdit}
               onDelete={setDeleting}
               onSettings={openEdit}
             />

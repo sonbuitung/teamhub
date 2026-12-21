@@ -23,12 +23,10 @@ import {
 
 export function ProjectCard({
   project,
-  onEdit,
   onDelete,
   onSettings,
 }: {
   project: ProjectSummary;
-  onEdit: (project: ProjectSummary) => void;
   onDelete: (project: ProjectSummary) => void;
   onSettings: (project: ProjectSummary) => void;
 }) {
@@ -146,11 +144,7 @@ export function ProjectCard({
           </HStack>
           <Menu.Root
             onSelect={({ value }) =>
-              value === "delete"
-                ? onDelete(project)
-                : value === "edit"
-                  ? onEdit(project)
-                  : onSettings(project)
+              value === "delete" ? onDelete(project) : onSettings(project)
             }
           >
             <Menu.Trigger asChild>
@@ -178,10 +172,6 @@ export function ProjectCard({
                   p="1.5"
                   fontSize="12px"
                 >
-                  <Menu.Item value="edit">
-                    <ShellIcon name="edit" size={14} />
-                    Đổi tên dự án
-                  </Menu.Item>
                   <Menu.Item value="settings">
                     <ShellIcon name="tune" size={14} />
                     Cài đặt dự án
@@ -329,8 +319,8 @@ export function ProjectCard({
           </Button>
           <Button
             asChild
-            {...(project.id === "teamhub" ? catalogPrimary : catalogButton)}
-            minH={project.id === "teamhub" ? "32px" : "34px"}
+            {...catalogPrimary}
+            minH="34px"
             py="1.5"
             whiteSpace="normal"
             textAlign="center"

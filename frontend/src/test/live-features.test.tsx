@@ -102,12 +102,21 @@ describe("Extended interactive workspace features", () => {
       await within(log).findByText("Tin nhắn đã bị thu hồi"),
     ).toBeVisible();
 
-    // Start a direct message with a teammate
-    await user.click(screen.getByRole("button", { name: /Phạm Anh Tuấn/ }));
+    // Start a direct message with a teammate from the unified DM member list (no duplicate entries)
+    const dmSidebar = screen.getByLabelText("Kênh trò chuyện");
+    const tuanButtons = within(dmSidebar).getAllByRole("button", {
+      name: /Phạm Anh Tuấn/,
+    });
+    expect(tuanButtons).toHaveLength(1);
+    await user.click(tuanButtons[0]);
     await waitFor(() =>
       expect(
         screen.getByRole("heading", { name: "Phạm Anh Tuấn" }),
       ).toBeVisible(),
     );
+    // Still renders a single unified row after opening/creating the DM channel
+    expect(
+      within(dmSidebar).getAllByRole("button", { name: /Phạm Anh Tuấn/ }),
+    ).toHaveLength(1);
   });
 });

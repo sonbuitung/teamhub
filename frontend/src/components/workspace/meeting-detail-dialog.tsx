@@ -15,6 +15,18 @@ import { useState } from "react";
 import { useAuth } from "@/app/auth-context";
 import { useI18n } from "@/app/i18n-context";
 import { ShellIcon } from "@/components/layout/shell-primitives";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFooterProps,
+  modalGhostButtonProps,
+  modalHeaderProps,
+  modalOutlineButtonProps,
+  modalPrimaryButtonProps,
+  modalSectionLabelProps,
+} from "@/components/ui/app-modal";
 import { calendarApi } from "@/lib/api";
 import type { CalendarMeetingEvent, RsvpStatus } from "@/lib/api-types";
 
@@ -76,72 +88,79 @@ export function MeetingDetailDialog({
       size="lg"
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            bg="shell.panel"
-            color="shell.fg"
-            borderWidth="1px"
-            borderColor="shell.border"
-            rounded="16px"
-            maxW="560px"
-            w="full"
-            overflow="hidden"
-            fontFamily="'Inter Variable', sans-serif"
-          >
+          <Dialog.Content {...modalContentProps} maxW="580px">
             {meeting && (
               <>
-                <Dialog.Header
-                  px="6"
-                  py="4"
-                  bg="shell.card"
-                  borderBottomWidth="1px"
-                  borderColor="shell.border"
-                >
-                  <Stack gap="1.5" pe="8">
-                    <Badge bg="shell.amberBg" color="shell.amberText" w="fit-content" fontSize="10px">
+                <Dialog.Header {...modalHeaderProps}>
+                  <Stack gap="1.5" pe="10">
+                    <Badge
+                      bg="shell.amberBg"
+                      color="shell.amberText"
+                      borderWidth="1px"
+                      borderColor="shell.amberBorder"
+                      w="fit-content"
+                      px="2"
+                      py="0.5"
+                      rounded="6px"
+                      fontSize="10.5px"
+                    >
                       {meeting.category}
                     </Badge>
-                    <Dialog.Title fontSize="17px" fontWeight="700">
+                    <Dialog.Title fontSize="18px" fontWeight="700" lineHeight="1.35">
                       {meeting.title}
                     </Dialog.Title>
-                    <Text fontSize="12px" fontFamily="mono" color="shell.muted">
-                      {meeting.date} · {meeting.startTime} - {meeting.endTime}
-                    </Text>
+                    <HStack gap="1.5" color="shell.muted" fontSize="12px" fontFamily="mono">
+                      <ShellIcon name="schedule" size={14} />
+                      <Text>
+                        {meeting.date} · {meeting.startTime} - {meeting.endTime}
+                      </Text>
+                    </HStack>
                   </Stack>
                 </Dialog.Header>
 
-                <Dialog.Body px="6" py="5">
-                  <Stack gap="4">
+                <Dialog.Body {...modalBodyProps}>
+                  <Stack gap="5">
                     {meeting.description && (
-                      <Text fontSize="13px" color="shell.fg">
-                        {meeting.description}
-                      </Text>
+                      <Stack gap="1.5">
+                        <Text {...modalSectionLabelProps}>Nội dung cuộc họp</Text>
+                        <Box
+                          p="3.5"
+                          rounded="12px"
+                          bg="shell.card"
+                          borderWidth="1px"
+                          borderColor="shell.border"
+                        >
+                          <Text fontSize="13px" lineHeight="1.6" color="shell.fg">
+                            {meeting.description}
+                          </Text>
+                        </Box>
+                      </Stack>
                     )}
 
                     {meeting.meetLink && (
                       <Flex
-                        p="3"
+                        p="3.5"
                         rounded="12px"
-                        bg="shell.card"
+                        bg="#0e1422"
                         borderWidth="1px"
                         borderColor="shell.border"
                         align="center"
                         justify="space-between"
-                        gap="2"
+                        gap="3"
                       >
-                        <HStack gap="2" minW="0">
+                        <HStack gap="2" minW="0" color="shell.amberText">
                           <ShellIcon name="videocam" size={18} />
-                          <Text fontSize="12px" fontFamily="mono" color="shell.amberText" truncate>
+                          <Text fontSize="12px" fontFamily="mono" truncate>
                             {meeting.meetLink}
                           </Text>
                         </HStack>
                         <Button
                           asChild
                           size="xs"
-                          bg="shell.amber"
-                          color="shell.canvas"
-                          fontWeight="700"
+                          {...modalPrimaryButtonProps}
+                          flexShrink="0"
                         >
                           <a href={meeting.meetLink} target="_blank" rel="noreferrer">
                             Tham gia Meet
@@ -150,8 +169,8 @@ export function MeetingDetailDialog({
                       </Flex>
                     )}
 
-                    <Box>
-                      <Text fontSize="11px" color="shell.subtle" textTransform="uppercase" fontWeight="700" mb="2">
+                    <Stack gap="2">
+                      <Text {...modalSectionLabelProps}>
                         Phản hồi tham dự (RSVP) của bạn
                       </Text>
                       <HStack gap="2" flexWrap="wrap">
@@ -159,8 +178,12 @@ export function MeetingDetailDialog({
                           <Button
                             key={status}
                             size="xs"
-                            variant="outline"
-                            bg={myAttendee?.rsvpStatus === status ? rsvpBadge[status].bg : "shell.card"}
+                            {...modalOutlineButtonProps}
+                            bg={
+                              myAttendee?.rsvpStatus === status
+                                ? rsvpBadge[status].bg
+                                : "shell.card"
+                            }
                             borderColor={
                               myAttendee?.rsvpStatus === status
                                 ? "shell.amber"
@@ -173,18 +196,20 @@ export function MeetingDetailDialog({
                             }
                             onClick={async () => {
                               await onRsvp(meeting.id, status);
-                              setStatusMessage(`Đã cập nhật phản hồi: ${rsvpBadge[status].label}`);
+                              setStatusMessage(
+                                `Đã cập nhật phản hồi: ${rsvpBadge[status].label}`,
+                              );
                             }}
                           >
                             {rsvpBadge[status].label}
                           </Button>
                         ))}
                       </HStack>
-                    </Box>
+                    </Stack>
 
                     {attendees.length > 0 && (
-                      <Box>
-                        <Text fontSize="11px" color="shell.subtle" textTransform="uppercase" fontWeight="700" mb="2">
+                      <Stack gap="2">
+                        <Text {...modalSectionLabelProps}>
                           Người tham dự ({attendees.length})
                         </Text>
                         <Stack gap="1.5" maxH="160px" overflowY="auto">
@@ -193,13 +218,15 @@ export function MeetingDetailDialog({
                             return (
                               <Flex
                                 key={att.userId}
-                                px="3"
+                                px="3.5"
                                 py="2"
-                                rounded="8px"
+                                rounded="10px"
                                 bg="shell.card"
+                                borderWidth="1px"
+                                borderColor="shell.border"
                                 justify="space-between"
                                 align="center"
-                                fontSize="12px"
+                                fontSize="12.5px"
                               >
                                 <Text fontWeight="500">{att.fullName}</Text>
                                 <Badge bg={badge.bg} color={badge.color} fontSize="10px">
@@ -209,7 +236,7 @@ export function MeetingDetailDialog({
                             );
                           })}
                         </Stack>
-                      </Box>
+                      </Stack>
                     )}
 
                     {statusMessage && (
@@ -217,70 +244,65 @@ export function MeetingDetailDialog({
                         {statusMessage}
                       </Text>
                     )}
-
-                    <Flex
-                      gap="2"
-                      pt="3"
-                      borderTopWidth="1px"
-                      borderColor="shell.border"
-                      flexWrap="wrap"
-                      justify="space-between"
-                    >
-                      <HStack gap="2" flexWrap="wrap">
-                        <Button
-                          asChild
-                          size="xs"
-                          variant="outline"
-                          bg="shell.card"
-                          borderColor="shell.border"
-                          color="shell.fg"
-                          gap="1"
-                        >
-                          <a
-                            href={calendarApi.getMeetingIcsUrl(projectId, meeting.id)}
-                            download={`${meeting.id}.ics`}
-                          >
-                            <ShellIcon name="download" size={14} />
-                            {t("calendar.downloadIcs")}
-                          </a>
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          bg="shell.card"
-                          borderColor="shell.border"
-                          color="shell.amberText"
-                          gap="1"
-                          onClick={() => void handleRemind()}
-                        >
-                          <ShellIcon name="notifications_active" size={14} />
-                          {t("calendar.remindNow")}
-                        </Button>
-                      </HStack>
-                      <HStack gap="2">
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          color="shell.fg"
-                          onClick={() => onEdit(meeting)}
-                        >
-                          Sửa
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          color="shell.unread"
-                          onClick={() => void onCancel(meeting.id)}
-                        >
-                          {t("calendar.cancelMeeting")}
-                        </Button>
-                      </HStack>
-                    </Flex>
                   </Stack>
                 </Dialog.Body>
 
-                <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-                  <CloseButton aria-label={t("common.close")} />
+                <Dialog.Footer
+                  {...modalFooterProps}
+                  justifyContent="space-between"
+                  flexWrap="wrap"
+                >
+                  <HStack gap="2" flexWrap="wrap">
+                    <Button
+                      asChild
+                      size="xs"
+                      {...modalOutlineButtonProps}
+                      gap="1"
+                    >
+                      <a
+                        href={calendarApi.getMeetingIcsUrl(projectId, meeting.id)}
+                        download={`${meeting.id}.ics`}
+                      >
+                        <ShellIcon name="download" size={14} />
+                        {t("calendar.downloadIcs")}
+                      </a>
+                    </Button>
+                    <Button
+                      size="xs"
+                      {...modalOutlineButtonProps}
+                      color="shell.amberText"
+                      gap="1"
+                      onClick={() => void handleRemind()}
+                    >
+                      <ShellIcon name="notifications_active" size={14} />
+                      {t("calendar.remindNow")}
+                    </Button>
+                  </HStack>
+                  <HStack gap="2">
+                    <Button
+                      size="xs"
+                      {...modalGhostButtonProps}
+                      color="shell.unread"
+                      _hover={{ bg: "#ef44441f", color: "#fca5a5" }}
+                      onClick={() => void onCancel(meeting.id)}
+                    >
+                      {t("calendar.cancelMeeting")}
+                    </Button>
+                    <Button
+                      size="xs"
+                      {...modalPrimaryButtonProps}
+                      onClick={() => onEdit(meeting)}
+                    >
+                      Sửa
+                    </Button>
+                  </HStack>
+                </Dialog.Footer>
+
+                <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+                  <CloseButton
+                    {...modalCloseButtonProps}
+                    aria-label={t("common.close")}
+                  />
                 </Dialog.CloseTrigger>
               </>
             )}

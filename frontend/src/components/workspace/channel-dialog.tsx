@@ -1,10 +1,9 @@
-// RHF + Zod modal for creating a new project chat channel.
+// RHF + Zod modal for creating a new project chat channel with shared 3-zone hierarchy.
 import {
   Button,
   CloseButton,
   Dialog,
   Field,
-  HStack,
   Input,
   Portal,
   Stack,
@@ -12,6 +11,18 @@ import {
 } from "@chakra-ui/react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFieldLabelProps,
+  modalFooterProps,
+  modalGhostButtonProps,
+  modalHeaderProps,
+  modalInputProps,
+  modalPrimaryButtonProps,
+} from "@/components/ui/app-modal";
 
 const channelSchema = z.object({
   name: z
@@ -63,65 +74,58 @@ export function ChannelDialog({
       placement="center"
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            bg="shell.panel"
-            color="shell.fg"
-            borderWidth="1px"
-            borderColor="shell.border"
-            rounded="16px"
-            maxW="420px"
-            w="full"
-            p="5"
-          >
-            <Dialog.Header p="0" mb="4">
-              <Dialog.Title fontSize="15px" fontWeight="700">
-                Tạo kênh chat mới
-              </Dialog.Title>
-            </Dialog.Header>
+          <Dialog.Content {...modalContentProps} maxW="440px">
             <chakra.form onSubmit={submit} noValidate>
-              <Stack gap="3.5">
-                <Field.Root invalid={Boolean(errors.name)}>
-                  <Field.Label fontSize="12px">Tên kênh</Field.Label>
-                  <Input
-                    {...register("name")}
-                    placeholder="ví dụ: backend-api"
-                    bg="shell.card"
-                    borderColor="shell.border"
-                    color="shell.fg"
-                    rounded="10px"
-                  />
-                  <Field.ErrorText>{errors.name?.message}</Field.ErrorText>
-                </Field.Root>
-                <Field.Root>
-                  <Field.Label fontSize="12px">Mô tả chủ đề</Field.Label>
-                  <Input
-                    {...register("description")}
-                    placeholder="Trao đổi về tích hợp API và kiểm thử..."
-                    bg="shell.card"
-                    borderColor="shell.border"
-                    color="shell.fg"
-                    rounded="10px"
-                  />
-                </Field.Root>
-                <HStack justify="end" gap="2" pt="2">
-                  <Button variant="ghost" onClick={onClose}>
-                    Hủy bỏ
-                  </Button>
-                  <Button
-                    type="submit"
-                    bg="shell.amber"
-                    color="shell.canvas"
-                    disabled={isSubmitting}
-                  >
-                    Tạo kênh
-                  </Button>
-                </HStack>
-              </Stack>
+              <Dialog.Header {...modalHeaderProps}>
+                <Dialog.Title fontSize="16px" fontWeight="700" pe="8">
+                  Tạo kênh chat mới
+                </Dialog.Title>
+              </Dialog.Header>
+
+              <Dialog.Body {...modalBodyProps}>
+                <Stack gap="4">
+                  <Field.Root invalid={Boolean(errors.name)}>
+                    <Field.Label {...modalFieldLabelProps}>Tên kênh</Field.Label>
+                    <Input
+                      {...register("name")}
+                      {...modalInputProps}
+                      h="38px"
+                      placeholder="ví dụ: backend-api"
+                    />
+                    <Field.ErrorText>{errors.name?.message}</Field.ErrorText>
+                  </Field.Root>
+                  <Field.Root>
+                    <Field.Label {...modalFieldLabelProps}>
+                      Mô tả chủ đề
+                    </Field.Label>
+                    <Input
+                      {...register("description")}
+                      {...modalInputProps}
+                      h="38px"
+                      placeholder="Trao đổi về tích hợp API và kiểm thử..."
+                    />
+                  </Field.Root>
+                </Stack>
+              </Dialog.Body>
+
+              <Dialog.Footer {...modalFooterProps} justifyContent="flex-end">
+                <Button type="button" {...modalGhostButtonProps} onClick={onClose}>
+                  Hủy bỏ
+                </Button>
+                <Button
+                  type="submit"
+                  {...modalPrimaryButtonProps}
+                  disabled={isSubmitting}
+                >
+                  Tạo kênh
+                </Button>
+              </Dialog.Footer>
             </chakra.form>
-            <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-              <CloseButton aria-label="Đóng" />
+
+            <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+              <CloseButton {...modalCloseButtonProps} aria-label="Đóng" />
             </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>

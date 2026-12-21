@@ -15,10 +15,10 @@
 |---|---|
 | `app/` | `routes.tsx`, `auth-provider.tsx`, `i18n-provider.tsx`, `workspace-provider.tsx`, `navigation.ts` |
 | `lib/` | `api.ts`, `api-types.ts`, `ws.ts`, `query-keys.ts`, `fallback-store.ts` |
-| `components/layout/` | `AppShell`, `Sidebar`, `Header`, `NotificationsPopover`, `ProfileDialog`, `Breadcrumb` |
+| `components/layout/` | `AppShell` (toàn chiều cao, không header), `Sidebar` (nhóm hành động dự án + nhóm cài đặt người dùng gồm Thông báo & Tài khoản/Switch VI-EN), `NotificationsPopover`, `ProfileDialog`, `Breadcrumb` |
 | `components/ui/` | Chakra + Query `Provider`, `Tooltip`, [input dùng chung](../design/INPUTS.md) |
 | `components/projects/` | `ProjectCard`, `CatalogMetrics`, `ProjectFormDialog`, `DeleteProjectDialog`, `JoinProjectDialog`, `MembersDialog` |
-| `components/workspace/` | `TaskDialog`, `TaskDetailDialog`, `ColumnDialog`, `ChatComposer`, `ChannelDialog`, `MeetingDialog`, `MeetingDetailDialog` |
+| `components/workspace/` | `TaskDialog`, `TaskDetailDialog`, `ColumnDialog`, `ChatComposer` (WYSIWYG), `EmojiPicker`, `chat-rich-text`, `ChannelDialog`, `MeetingDialog`, `MeetingDetailDialog` |
 | `pages/` | `AuthPage`, `ProjectsPage`, `KanbanPage`, `ChatPage`, `CalendarPage`, `ProjectPage` (Overview Analytics), `NotFoundPage` |
 | `test/` | Vitest + React Testing Library cho routing, shell, auth/i18n, catalog, board/list, chat, calendar, overview/RBAC |
 
