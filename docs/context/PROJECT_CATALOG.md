@@ -3,9 +3,9 @@
 | Mục | Quy ước |
 |---|---|
 | Route | `/projects` (được bảo vệ bởi `RequireAuth`; chưa đăng nhập tự chuyển về `/login`) |
-| Dữ liệu | Đồng bộ trực tiếp với `/api/v1/projects`, `/api/v1/projects/join` và `/api/v1/workspaces/current` qua TanStack Query |
+| Dữ liệu | Đồng bộ trực tiếp với `/api/v1/projects`, `/api/v1/projects/join` và `/api/v1/workspaces/current` qua TanStack Query (bắt buộc JWT; chỉ trả các dự án user là thành viên kèm `currentUserRole`, tự xóa cache khi đổi tài khoản) |
 | Bộ lọc | Tìm kiếm, trạng thái (`Tất cả` ẩn archived; `Tạm dừng` hiện archived), học kỳ, chế độ lưới/danh sách, lọc Yêu thích / Kho lưu trữ từ Sidebar |
-| Tham gia & RBAC | Nút **Tham gia bằng mã mời** (`INV-...`); Dialog **Thành viên & Mã mời** hiển thị mã mời, tạo lại mã (Admin/Owner), đổi vai trò `owner/admin/member` (Owner) và xóa thành viên |
+| Tham gia & RBAC | Tài khoản mới thấy 0 dự án cho đến khi tạo mới (`Owner`) hoặc nhập mã mời (`INV-...`, vào vai `Member`). Toàn bộ API dự án/Kanban/Chat/WebSocket/Lịch/Tổng quan đều bắt buộc JWT & tư cách thành viên. UI ẩn nút theo vai trò: chỉ `Owner` được xóa dự án & phân quyền thành viên; `Admin`/`Owner` được sửa dự án, thêm/sửa/xóa cột Kanban, tạo lại mã mời & xóa thành viên thường; chỉ người tạo họp hoặc `Admin`/`Owner` được sửa/hủy cuộc họp |
 
 ## Map mã nguồn
 

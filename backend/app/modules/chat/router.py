@@ -7,16 +7,17 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.core.exceptions import AuthenticationError, PermissionDeniedError
 from app.core.framework import (
     APIRouter,
     Depends,
     WebSocket,
     WebSocketDisconnect,
 )
-from app.core.security import decode_access_token
 from app.db.base import UserEntity
 from app.db.session import get_db_store
 from app.modules.auth_users.router import get_current_user
+from app.modules.auth_users.service import get_auth_user_service
 from app.modules.chat.service import get_chat_service
 from app.pubsub.websocket_manager import get_ws_manager
 
@@ -53,9 +54,13 @@ def create_channel_endpoint(
     "/projects/{project_id}/chat/channels/{channel_ref}/messages",
     summary="Lấy lịch sử tin nhắn và trạng thái đang soạn tin của một kênh",
 )
-def list_messages_endpoint(project_id: str, channel_ref: str) -> dict[str, Any]:
+def list_messages_endpoint(
+    project_id: str,
+    channel_ref: str,
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
     service = get_chat_service()
-    return service.list_messages(project_id, channel_ref)
+    return service.list_messages(project_id, channel_ref, current_user.id)
 
 
 @router.post(
@@ -137,22 +142,23 @@ def set_typing_status_endpoint(
 async def project_chat_websocket_endpoint(
     websocket: WebSocket,
     project_id: str,
-    user_id: str = "user-hoang-long",
     token: str = "",
 ) -> None:
-    """Kênh WebSocket hai chiều đồng bộ tức thời tin nhắn chat, typing indicator, Kanban và thông báo dự án."""
-    resolved_user_id = user_id
-    resolved_name = "Thành viên"
+    """Kênh WebSocket hai chiều yêu cầu JWT hợp lệ và tư cách thành viên dự án trước khi kết nối."""
+    auth_service = get_auth_user_service()
+    try:
+        user_obj = auth_service.resolve_user_from_token(token)
+    except AuthenticationError:
+        await websocket.close(code=4401)
+        return
+
     store = get_db_store()
-    if token:
-        try:
-            claims = decode_access_token(token)
-            resolved_user_id = str(claims.get("sub", user_id))
-        except Exception:
-            pass
-    user_obj = store.users.get(resolved_user_id)
-    if user_obj:
-        resolved_name = user_obj.full_name
+    if store.get_member_role(project_id, user_obj.id) is None:
+        await websocket.close(code=4403)
+        return
+
+    resolved_user_id = user_obj.id
+    resolved_name = user_obj.full_name
 
     ws_manager = get_ws_manager()
     service = get_chat_service()
@@ -163,22 +169,25 @@ async def project_chat_websocket_endpoint(
             action = str(packet.get("action", "message"))
             channel_ref = str(packet.get("channelId", "general"))
 
-            if action == "ping":
-                await websocket.send_json({"event": "pong"})
-            elif action == "typing":
-                service.set_typing_status(
-                    project_id,
-                    channel_ref,
-                    resolved_user_id,
-                    {"isTyping": bool(packet.get("isTyping", True))},
-                )
-            elif action == "message":
-                service.send_message(
-                    project_id,
-                    channel_ref,
-                    resolved_user_id,
-                    str(packet.get("senderName") or resolved_name),
-                    {"content": str(packet.get("content", "")), "replyToId": packet.get("replyToId")},
-                )
+            try:
+                if action == "ping":
+                    await websocket.send_json({"event": "pong"})
+                elif action == "typing":
+                    service.set_typing_status(
+                        project_id,
+                        channel_ref,
+                        resolved_user_id,
+                        {"isTyping": bool(packet.get("isTyping", True))},
+                    )
+                elif action == "message":
+                    service.send_message(
+                        project_id,
+                        channel_ref,
+                        resolved_user_id,
+                        resolved_name,
+                        {"content": str(packet.get("content", "")), "replyToId": packet.get("replyToId")},
+                    )
+            except PermissionDeniedError as exc:
+                await websocket.send_json({"event": "error", "message": exc.message})
     except WebSocketDisconnect:
         ws_manager.disconnect(project_id, resolved_user_id, websocket)

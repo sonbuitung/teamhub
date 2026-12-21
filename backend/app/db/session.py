@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from app.core.config import get_settings
+from app.core.exceptions import NotFoundError, PermissionDeniedError
+from app.core.security import Role, ensure_minimum_role
 from app.db.base import (
     ChannelEntity,
     KanbanColumnEntity,
@@ -114,6 +116,33 @@ class DatabaseStore:
         member = self.project_members.get((project_id, user_id))
         return member.role if member else None
 
+    # Kiểm tra dự án tồn tại, người dùng là thành viên và đạt vai trò tối thiểu (nếu yêu cầu)
+    def require_project_member(
+        self,
+        project_id: str,
+        user_id: str,
+        *,
+        minimum_role: Role | None = None,
+        action_label: str = "",
+        resolve_ref: bool = False,
+    ) -> tuple[str, str]:
+        project = self.resolve_project(project_id) if resolve_ref else self.projects.get(project_id)
+        if project is None:
+            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
+        role = self.get_member_role(project.id, user_id)
+        if role is None:
+            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
+        if minimum_role is not None:
+            ensure_minimum_role(role, minimum_role, action_label=action_label)
+        return project.id, role
+
+    def get_user_projects(self, user_id: str) -> list[ProjectEntity]:
+        return [
+            project
+            for project in self.projects.values()
+            if (project.id, user_id) in self.project_members
+        ]
+
     def get_project_tasks(self, project_id: str) -> list[TaskEntity]:
         tasks = [t for t in self.tasks.values() if t.project_id == project_id]
         tasks.sort(key=lambda item: (item.column_index, item.position, item.created_at))
@@ -159,12 +188,17 @@ class DatabaseStore:
             "progress": progress,
         }
 
-    # Chuyển đổi thực thể ProjectEntity sang cấu trúc tóm tắt kèm chỉ số thành viên và tiến độ công việc
-    def serialize_project_summary(self, project: ProjectEntity) -> dict[str, Any]:
+    # Chuyển đổi thực thể ProjectEntity sang cấu trúc tóm tắt kèm vai trò của người xem, chỉ số thành viên và tiến độ
+    def serialize_project_summary(
+        self,
+        project: ProjectEntity,
+        viewer_user_id: str | None = None,
+    ) -> dict[str, Any]:
         members = self.get_project_members(project.id)
         member_count = max(len(members), 1)
         metrics = self.compute_project_task_metrics(project.id)
         extra_members = max(0, member_count - len(project.avatars)) if project.avatars else 0
+        viewer_role = self.get_member_role(project.id, viewer_user_id) if viewer_user_id else None
 
         summary: dict[str, Any] = {
             "id": project.id,
@@ -182,11 +216,15 @@ class DatabaseStore:
             "channel": project.default_channel,
             "deadline": project.deadline,
             "accent": project.accent,
-            "inviteCode": project.invite_code,
             "avatars": list(project.avatars),
             "archived": project.archived,
             "favorite": project.favorite,
         }
+        # Chỉ trả mã mời khi người xem là thành viên dự án (hoặc gọi nội bộ không truyền viewer)
+        if viewer_user_id is None or viewer_role is not None:
+            summary["inviteCode"] = project.invite_code
+        if viewer_role is not None:
+            summary["currentUserRole"] = viewer_role
         if extra_members > 0:
             summary["extraMembers"] = extra_members
         return summary

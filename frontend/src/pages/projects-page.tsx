@@ -384,19 +384,38 @@ export function ProjectsPage() {
         </Grid>
         {!visible.length && (
           <Stack align="center" gap="3" py="10">
-            <ShellIcon name="search_off" size={32} />
-            <Text color="shell.muted">Không tìm thấy dự án phù hợp.</Text>
-            <Button
-              {...catalogButton}
-              onClick={() => {
-                setQuery("");
-                setStatus("all");
-                setSemester("HK2 - 2024");
-                setCatalogFilter("all");
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
+            <ShellIcon name={projects.length === 0 ? "folder_off" : "search_off"} size={32} />
+            <Text color="shell.muted" textAlign="center" maxW="420px">
+              {projects.length === 0
+                ? "Bạn chưa tham gia dự án nào. Hãy nhập mã mời từ trưởng nhóm hoặc tự khởi tạo dự án mới."
+                : "Không tìm thấy dự án phù hợp."}
+            </Text>
+            {projects.length === 0 ? (
+              <HStack gap="2.5">
+                <Button {...catalogButton} onClick={() => setJoinOpen(true)}>
+                  <Box color="shell.amber" display="flex">
+                    <ShellIcon name="group_add" size={16} />
+                  </Box>
+                  {t("app.joinInvite")}
+                </Button>
+                <Button {...catalogPrimary} onClick={openCreate}>
+                  <ShellIcon name="add" size={16} />
+                  {t("app.createProject")}
+                </Button>
+              </HStack>
+            ) : (
+              <Button
+                {...catalogButton}
+                onClick={() => {
+                  setQuery("");
+                  setStatus("all");
+                  setSemester("HK2 - 2024");
+                  setCatalogFilter("all");
+                }}
+              >
+                Xóa bộ lọc
+              </Button>
+            )}
           </Stack>
         )}
       </Stack>

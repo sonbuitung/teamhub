@@ -33,22 +33,27 @@ class ChatService:
         self.store = store or get_db_store()
         self.broker = broker or get_pubsub_broker()
 
-    def _ensure_project_exists(self, project_id: str) -> None:
-        if project_id not in self.store.projects:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
-
-    def _resolve_channel(self, project_id: str, channel_ref: str) -> ChannelEntity:
-        self._ensure_project_exists(project_id)
+    def _resolve_channel(self, project_id: str, channel_ref: str, actor_id: str) -> ChannelEntity:
+        self.store.require_project_member(project_id, actor_id)
+        channel: ChannelEntity | None = None
         if channel_ref in self.store.channels:
-            channel = self.store.channels[channel_ref]
-            if channel.project_id == project_id:
-                return channel
+            candidate = self.store.channels[channel_ref]
+            if candidate.project_id == project_id:
+                channel = candidate
 
-        clean_name = channel_ref.strip().lstrip("#").lower()
-        for channel in self.store.get_project_channels(project_id):
-            if channel.name.lower() == clean_name:
-                return channel
-        raise NotFoundError(f"Không tìm thấy kênh chat '{channel_ref}' trong dự án '{project_id}'.")
+        if channel is None:
+            clean_name = channel_ref.strip().lstrip("#").lower()
+            for candidate in self.store.get_project_channels(project_id):
+                if candidate.name.lower() == clean_name:
+                    channel = candidate
+                    break
+
+        if channel is None:
+            raise NotFoundError(f"Không tìm thấy kênh chat '{channel_ref}' trong dự án '{project_id}'.")
+
+        if channel.is_direct and channel.participant_ids and actor_id not in channel.participant_ids:
+            raise PermissionDeniedError("Bạn không có quyền truy cập hội thoại trực tiếp này.")
+        return channel
 
     def serialize_message(self, msg: MessageEntity) -> dict[str, Any]:
         return {
@@ -68,7 +73,7 @@ class ChatService:
 
     # Liệt kê danh sách kênh chat của dự án kèm số lượng tin nhắn chưa đọc đối với người dùng hiện tại
     def list_channels(self, project_id: str, current_user_id: str) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, current_user_id)
         channels = self.store.get_project_channels(project_id)
         items: list[dict[str, Any]] = []
         total_unread = 0
@@ -112,17 +117,21 @@ class ChatService:
         self,
         project_id: str,
         payload: CreateChannelRequest | dict[str, Any],
-        actor_id: str | None = None,
+        actor_id: str,
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, actor_id)
         req = (
             payload
             if isinstance(payload, CreateChannelRequest)
             else CreateChannelRequest.from_dict(payload)
         )
         participants = list(dict.fromkeys(req.participant_ids))
-        if req.is_direct and actor_id and actor_id not in participants:
+        if req.is_direct and actor_id not in participants:
             participants.append(actor_id)
+        if req.is_direct:
+            for pid in participants:
+                if self.store.get_member_role(project_id, pid) is None:
+                    raise PermissionDeniedError("Người nhận tin nhắn trực tiếp phải là thành viên của dự án.")
 
         # Tránh tạo trùng hội thoại DM giữa cùng một cặp thành viên trong dự án
         if req.is_direct and participants:
@@ -162,8 +171,8 @@ class ChatService:
             "unreadCount": 0,
         }
 
-    def list_messages(self, project_id: str, channel_ref: str) -> dict[str, Any]:
-        channel = self._resolve_channel(project_id, channel_ref)
+    def list_messages(self, project_id: str, channel_ref: str, actor_id: str) -> dict[str, Any]:
+        channel = self._resolve_channel(project_id, channel_ref, actor_id)
         messages = [
             self.serialize_message(m)
             for m in self.store.get_channel_messages(channel.id)
@@ -186,7 +195,7 @@ class ChatService:
         sender_name: str,
         payload: SendMessageRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        channel = self._resolve_channel(project_id, channel_ref)
+        channel = self._resolve_channel(project_id, channel_ref, sender_id)
         req = (
             payload
             if isinstance(payload, SendMessageRequest)
@@ -234,7 +243,7 @@ class ChatService:
         actor_id: str,
         payload: EditMessageRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, actor_id)
         msg = self.store.messages.get(message_id)
         if msg is None or msg.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy tin nhắn '{message_id}'.")
@@ -267,7 +276,7 @@ class ChatService:
         message_id: str,
         actor_id: str,
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, actor_id)
         msg = self.store.messages.get(message_id)
         if msg is None or msg.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy tin nhắn '{message_id}'.")
@@ -292,7 +301,7 @@ class ChatService:
         channel_ref: str,
         user_id: str,
     ) -> dict[str, Any]:
-        channel = self._resolve_channel(project_id, channel_ref)
+        channel = self._resolve_channel(project_id, channel_ref, user_id)
         marked = 0
         for msg in self.store.get_channel_messages(channel.id):
             if user_id not in msg.read_by:
@@ -313,7 +322,7 @@ class ChatService:
         user_id: str,
         payload: TypingStateRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        channel = self._resolve_channel(project_id, channel_ref)
+        channel = self._resolve_channel(project_id, channel_ref, user_id)
         req = (
             payload
             if isinstance(payload, TypingStateRequest)

@@ -14,10 +14,21 @@ from app.modules.auth_users.service import get_auth_user_service
 router = APIRouter(tags=["Auth & Users"])
 
 
-# Dependency trích xuất người dùng hiện tại từ JWT Bearer token (hoặc tài khoản mặc định trong môi trường dev)
+# Dependency trích xuất người dùng hiện tại từ JWT Bearer token (bắt buộc xác thực)
 def get_current_user(authorization: str | None = Header(default=None)) -> UserEntity:
     service = get_auth_user_service()
     return service.resolve_user_from_header(authorization)
+
+
+# Dependency trích xuất người dùng từ Authorization header hoặc query param ?token= (cho link tải .ics)
+def get_current_user_or_query_token(
+    authorization: str | None = Header(default=None),
+    token: str | None = Query(default=None),
+) -> UserEntity:
+    service = get_auth_user_service()
+    if authorization:
+        return service.resolve_user_from_header(authorization)
+    return service.resolve_user_from_token(token)
 
 
 @router.post("/auth/register", status_code=201, summary="Đăng ký tài khoản người dùng mới")
@@ -59,7 +70,9 @@ def update_me_endpoint(
 
 
 @router.get("/users", summary="Lấy danh sách thành viên trong hệ thống")
-def list_users_endpoint() -> list[dict[str, Any]]:
+def list_users_endpoint(
+    _current_user: UserEntity = Depends(get_current_user),
+) -> list[dict[str, Any]]:
     service = get_auth_user_service()
     return service.list_users()
 

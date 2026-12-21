@@ -33,22 +33,32 @@ class ProjectService:
     def __init__(self, store: DatabaseStore | None = None) -> None:
         self.store = store or get_db_store()
 
-    def get_workspace_summary(self, workspace_id: str = "ktpm") -> dict[str, Any]:
+    def get_workspace_summary(
+        self,
+        workspace_id: str = "ktpm",
+        viewer_user_id: str | None = None,
+    ) -> dict[str, Any]:
         ws = self.store.workspaces.get(workspace_id)
         if ws is None:
             raise NotFoundError(f"Không tìm thấy không gian làm việc '{workspace_id}'.")
+        visible_projects = (
+            self.store.get_user_projects(viewer_user_id)
+            if viewer_user_id
+            else list(self.store.projects.values())
+        )
         return {
             "id": ws.id,
             "name": ws.name,
             "cohortTag": ws.cohort_tag,
             "memberCount": len(self.store.users),
-            "projectCount": len([p for p in self.store.projects.values() if p.workspace_id == ws.id]),
+            "projectCount": len([p for p in visible_projects if p.workspace_id == ws.id]),
         }
 
-    # Lọc danh sách dự án theo từ khóa (tên, mô tả, nhãn), trạng thái (all ẩn archived; paused hiện archived) và học kỳ/cohort
+    # Lọc danh sách dự án mà người dùng hiện tại tham gia theo từ khóa, trạng thái và học kỳ/cohort
     def list_projects(
         self,
         *,
+        actor_id: str,
         search: str = "",
         status: str = "all",
         cohort: str = "all",
@@ -59,9 +69,9 @@ class ProjectService:
         normalized_cohort = cohort.strip().lower() or "all"
 
         filtered: list[dict[str, Any]] = []
-        all_projects = list(self.store.projects.values())
+        member_projects = self.store.get_user_projects(actor_id)
 
-        for project in all_projects:
+        for project in member_projects:
             # Quy tắc hiển thị archived theo đặc tả PROJECT_CATALOG.md:
             # Mặc định 'all' ẩn dự án archived, trừ khi lọc trạng thái 'paused' hoặc bật include_archived
             if project.archived and not include_archived and normalized_status != "paused":
@@ -83,13 +93,13 @@ class ProjectService:
                 if keyword not in haystack:
                     continue
 
-            filtered.append(self.store.serialize_project_summary(project))
+            filtered.append(self.store.serialize_project_summary(project, viewer_user_id=actor_id))
 
-        # Tính toán 4 chỉ số thống kê trên trang Danh mục dự án
-        visible_non_archived = [p for p in all_projects if not p.archived]
-        active_count = sum(1 for p in all_projects if p.status == "active" and not p.archived)
-        done_count = sum(1 for p in all_projects if p.status == "done")
-        paused_count = sum(1 for p in all_projects if p.status == "paused" or p.archived)
+        # Tính toán 4 chỉ số thống kê trên trang Danh mục dự án (chỉ tính các dự án user tham gia)
+        visible_non_archived = [p for p in member_projects if not p.archived]
+        active_count = sum(1 for p in member_projects if p.status == "active" and not p.archived)
+        done_count = sum(1 for p in member_projects if p.status == "done")
+        paused_count = sum(1 for p in member_projects if p.status == "paused" or p.archived)
 
         return {
             "items": filtered,
@@ -102,12 +112,11 @@ class ProjectService:
             },
         }
 
-    def get_project_detail(self, project_id: str) -> dict[str, Any]:
-        project = self.store.projects.get(project_id)
-        if project is None:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
-        summary = self.store.serialize_project_summary(project)
-        summary["members"] = self.list_project_members(project_id)
+    def get_project_detail(self, project_id: str, actor_id: str) -> dict[str, Any]:
+        resolved_id, _ = self.store.require_project_member(project_id, actor_id)
+        project = self.store.projects[resolved_id]
+        summary = self.store.serialize_project_summary(project, viewer_user_id=actor_id)
+        summary["members"] = self.list_project_members(resolved_id, actor_id)
         return summary
 
     # Tạo dự án mới kèm mã mời duy nhất, 4 cột Kanban mặc định, kênh chat #general và quyền Owner cho người tạo
@@ -176,7 +185,7 @@ class ProjectService:
         self.store.channels[general_channel.id] = general_channel
         self.store.persist()
 
-        return self.store.serialize_project_summary(project)
+        return self.store.serialize_project_summary(project, viewer_user_id=actor_id)
 
     # Cập nhật thông tin dự án (yêu cầu quyền tối thiểu là Admin hoặc Owner của dự án)
     def update_project(
@@ -185,14 +194,13 @@ class ProjectService:
         actor_id: str,
         payload: UpdateProjectRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        project = self.store.projects.get(project_id)
-        if project is None:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
-
-        role = self.store.get_member_role(project_id, actor_id)
-        if role is None:
-            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
-        ensure_minimum_role(role, Role.ADMIN, action_label="chỉnh sửa dự án")
+        resolved_id, _ = self.store.require_project_member(
+            project_id,
+            actor_id,
+            minimum_role=Role.ADMIN,
+            action_label="chỉnh sửa dự án",
+        )
+        project = self.store.projects[resolved_id]
 
         req = (
             payload
@@ -223,18 +231,16 @@ class ProjectService:
             project.favorite = req.favorite
 
         self.store.persist()
-        return self.store.serialize_project_summary(project)
+        return self.store.serialize_project_summary(project, viewer_user_id=actor_id)
 
     # Xóa dự án và toàn bộ dữ liệu liên quan (chỉ Trưởng nhóm / Owner mới có quyền xóa)
     def delete_project(self, project_id: str, actor_id: str) -> dict[str, Any]:
-        project = self.store.projects.get(project_id)
-        if project is None:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
-
-        role = self.store.get_member_role(project_id, actor_id)
-        if role is None:
-            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
-        ensure_minimum_role(role, Role.OWNER, action_label="xóa dự án")
+        project_id, _ = self.store.require_project_member(
+            project_id,
+            actor_id,
+            minimum_role=Role.OWNER,
+            action_label="xóa dự án",
+        )
 
         del self.store.projects[project_id]
         self.store.kanban_columns.pop(project_id, None)
@@ -288,11 +294,10 @@ class ProjectService:
             joined_at=utc_now_iso(),
         )
         self.store.persist()
-        return self.store.serialize_project_summary(matched_project)
+        return self.store.serialize_project_summary(matched_project, viewer_user_id=actor_id)
 
-    def list_project_members(self, project_id: str) -> list[dict[str, Any]]:
-        if project_id not in self.store.projects:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
+    def list_project_members(self, project_id: str, actor_id: str) -> list[dict[str, Any]]:
+        project_id, _ = self.store.require_project_member(project_id, actor_id)
         result: list[dict[str, Any]] = []
         for member in self.store.get_project_members(project_id):
             user = self.store.users.get(member.user_id)
@@ -318,13 +323,12 @@ class ProjectService:
         target_user_id: str,
         payload: UpdateMemberRoleRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        if project_id not in self.store.projects:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
-
-        actor_role = self.store.get_member_role(project_id, actor_id)
-        if actor_role is None:
-            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
-        ensure_minimum_role(actor_role, Role.OWNER, action_label="phân quyền thành viên")
+        project_id, _ = self.store.require_project_member(
+            project_id,
+            actor_id,
+            minimum_role=Role.OWNER,
+            action_label="phân quyền thành viên",
+        )
 
         member = self.store.project_members.get((project_id, target_user_id))
         if member is None:
@@ -335,6 +339,10 @@ class ProjectService:
             if isinstance(payload, UpdateMemberRoleRequest)
             else UpdateMemberRoleRequest.from_dict(payload)
         )
+        owners = [m for m in self.store.get_project_members(project_id) if m.role == Role.OWNER.value]
+        if member.role == Role.OWNER.value and req.role != Role.OWNER.value and len(owners) <= 1:
+            raise PermissionDeniedError("Không thể hạ quyền Trưởng nhóm duy nhất của dự án.")
+
         member.role = req.role
         self.store.persist()
         user = self.store.users.get(target_user_id)
@@ -345,20 +353,18 @@ class ProjectService:
             "role": member.role,
         }
 
-    # Xóa thành viên khỏi dự án (Owner/Admin có thể xóa thành viên khác; thành viên có thể tự rời dự án)
+    # Xóa thành viên khỏi dự án (Owner/Admin có thể xóa thành viên khác; chỉ Owner xóa được Owner khác; tự rời dự án)
     def remove_member(self, project_id: str, actor_id: str, target_user_id: str) -> dict[str, Any]:
-        if project_id not in self.store.projects:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
-
-        actor_role = self.store.get_member_role(project_id, actor_id)
-        if actor_role is None:
-            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
+        project_id, actor_role = self.store.require_project_member(project_id, actor_id)
         if actor_id != target_user_id:
             ensure_minimum_role(actor_role, Role.ADMIN, action_label="xóa thành viên")
 
         target = self.store.project_members.get((project_id, target_user_id))
         if target is None:
             raise NotFoundError(f"Người dùng '{target_user_id}' không thuộc dự án '{project_id}'.")
+
+        if actor_id != target_user_id and target.role == Role.OWNER.value and actor_role != Role.OWNER.value:
+            raise PermissionDeniedError("Quản trị viên không có quyền xóa Trưởng nhóm khỏi dự án.")
 
         owners = [m for m in self.store.get_project_members(project_id) if m.role == Role.OWNER.value]
         if target.role == Role.OWNER.value and len(owners) <= 1:
@@ -370,14 +376,13 @@ class ProjectService:
 
     # Tạo lại mã mời mới cho dự án (chỉ Owner hoặc Admin)
     def regenerate_invite_code(self, project_id: str, actor_id: str) -> dict[str, Any]:
-        project = self.store.projects.get(project_id)
-        if project is None:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
-
-        actor_role = self.store.get_member_role(project_id, actor_id)
-        if actor_role is None:
-            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
-        ensure_minimum_role(actor_role, Role.ADMIN, action_label="tạo lại mã mời")
+        project_id, _ = self.store.require_project_member(
+            project_id,
+            actor_id,
+            minimum_role=Role.ADMIN,
+            action_label="tạo lại mã mời",
+        )
+        project = self.store.projects[project_id]
 
         project.invite_code = f"INV-{project.code}-{uuid.uuid4().hex[:6].upper()}"
         self.store.persist()

@@ -14,7 +14,11 @@ class TestTasksAndAnalytics(BackendTestCase):
 
     def test_create_filter_move_and_comment_task(self) -> None:
         # Lấy danh sách công việc ban đầu của dự án `teamhub`
-        status, board = self.app.dispatch("GET", "/api/v1/projects/teamhub/tasks")
+        status, board = self.app.dispatch(
+            "GET",
+            "/api/v1/projects/teamhub/tasks",
+            headers=self.owner_headers,
+        )
         self.assertEqual(status, 200)
         self.assertEqual(board["total"], 4)
         self.assertEqual(len(board["columns"]), 4)
@@ -32,6 +36,7 @@ class TestTasksAndAnalytics(BackendTestCase):
                 "deadline": "2024-05-29",
                 "labels": ["Mobile", "Firebase"],
             },
+            headers=self.owner_headers,
         )
         self.assertEqual(create_status, 201)
         task_id = new_task["id"]
@@ -42,6 +47,7 @@ class TestTasksAndAnalytics(BackendTestCase):
             "PATCH",
             f"/api/v1/projects/teamhub/tasks/{task_id}/move",
             body={"targetColumn": 3, "targetPosition": 0},
+            headers=self.owner_headers,
         )
         self.assertEqual(move_status, 200)
         self.assertEqual(moved_task["column"], 3)
@@ -52,6 +58,7 @@ class TestTasksAndAnalytics(BackendTestCase):
             "POST",
             f"/api/v1/projects/teamhub/tasks/{task_id}/comments",
             body={"content": "Đã hoàn thành cấu hình FCM certificate cho cả iOS và Android."},
+            headers=self.owner_headers,
         )
         self.assertEqual(comment_status, 201)
         self.assertIn("FCM certificate", comment["content"])
@@ -61,6 +68,7 @@ class TestTasksAndAnalytics(BackendTestCase):
             "GET",
             "/api/v1/projects/teamhub/tasks",
             query={"search": "Firebase"},
+            headers=self.owner_headers,
         )
         self.assertEqual(filtered["total"], 1)
         self.assertEqual(filtered["items"][0]["id"], task_id)
@@ -71,6 +79,7 @@ class TestTasksAndAnalytics(BackendTestCase):
             "GET",
             "/api/v1/projects/teamhub/overview",
             query={"reference_date": "2024-05-23"},
+            headers=self.owner_headers,
         )
         self.assertEqual(status, 200)
         self.assertEqual(report["total_tasks"], 4)

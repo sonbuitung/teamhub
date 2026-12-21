@@ -26,6 +26,7 @@ export interface ProjectSummary {
   deadline: string;
   accent: "amber" | "sky" | "purple" | "emerald";
   inviteCode?: string;
+  currentUserRole?: "owner" | "admin" | "member";
   avatars: number[];
   extraMembers?: number;
   archived?: boolean;

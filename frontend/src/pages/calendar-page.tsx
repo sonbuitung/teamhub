@@ -1128,6 +1128,12 @@ export function CalendarPage() {
       <MeetingDetailDialog
         projectId={projectId}
         meeting={selectedMeeting}
+        canManage={Boolean(
+          selectedMeeting &&
+            (project?.currentUserRole === "owner" ||
+              project?.currentUserRole === "admin" ||
+              selectedMeeting.organizerId === user?.id),
+        )}
         onClose={() => setSelectedMeetingId(null)}
         onRsvp={(meetingId, status) =>
           rsvpMutation.mutateAsync({ meetingId, status }).then(() => undefined)

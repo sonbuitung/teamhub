@@ -16,20 +16,24 @@ router = APIRouter(tags=["Workspaces & Projects"])
 
 
 @router.get("/workspaces/current", summary="Lấy thông tin tổng quan Không gian làm việc hiện tại")
-def get_current_workspace_endpoint() -> dict[str, Any]:
+def get_current_workspace_endpoint(
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
     service = get_project_service()
-    return service.get_workspace_summary("ktpm")
+    return service.get_workspace_summary("ktpm", viewer_user_id=current_user.id)
 
 
-@router.get("/projects", summary="Lấy danh mục dự án kèm tìm kiếm, bộ lọc trạng thái, học kỳ và 4 chỉ số thống kê")
+@router.get("/projects", summary="Lấy danh mục dự án mà người dùng hiện tại tham gia kèm bộ lọc và 4 chỉ số thống kê")
 def list_projects_endpoint(
     search: str = Query(default=""),
     status: str = Query(default="all"),
     cohort: str = Query(default="all"),
     include_archived: bool = Query(default=False),
+    current_user: UserEntity = Depends(get_current_user),
 ) -> dict[str, Any]:
     service = get_project_service()
     return service.list_projects(
+        actor_id=current_user.id,
         search=search,
         status=status,
         cohort=cohort,
@@ -56,9 +60,12 @@ def join_project_endpoint(
 
 
 @router.get("/projects/{project_id}", summary="Lấy thông tin chi tiết của một dự án và danh sách thành viên")
-def get_project_detail_endpoint(project_id: str) -> dict[str, Any]:
+def get_project_detail_endpoint(
+    project_id: str,
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
     service = get_project_service()
-    return service.get_project_detail(project_id)
+    return service.get_project_detail(project_id, current_user.id)
 
 
 @router.patch("/projects/{project_id}", summary="Chỉnh sửa thông tin dự án")
@@ -81,9 +88,12 @@ def delete_project_endpoint(
 
 
 @router.get("/projects/{project_id}/members", summary="Lấy danh sách thành viên và vai trò trong dự án")
-def list_project_members_endpoint(project_id: str) -> list[dict[str, Any]]:
+def list_project_members_endpoint(
+    project_id: str,
+    current_user: UserEntity = Depends(get_current_user),
+) -> list[dict[str, Any]]:
     service = get_project_service()
-    return service.list_project_members(project_id)
+    return service.list_project_members(project_id, current_user.id)
 
 
 @router.patch(
