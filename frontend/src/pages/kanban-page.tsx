@@ -34,7 +34,7 @@ import {
 } from "@chakra-ui/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/app/auth-context";
 import { useI18n } from "@/app/i18n-context";
 import { useWorkspace } from "@/app/workspace-context";
@@ -42,6 +42,7 @@ import { PROJECTS_QUERY_KEY, NOTIFICATIONS_QUERY_KEY } from "@/lib/query-keys";
 import { Breadcrumb } from "@/components/layout/breadcrumb";
 import { ShellIcon } from "@/components/layout/shell-primitives";
 import { SelectInput } from "@/components/ui/select-input";
+import { getColumnAccentStyles } from "@/components/workspace/column-colors";
 import { ColumnDialog } from "@/components/workspace/column-dialog";
 import { TaskDetailDialog } from "@/components/workspace/task-detail-dialog";
 import { TaskDialog, type NewTask } from "@/components/workspace/task-dialog";
@@ -49,13 +50,6 @@ import { projectsApi, tasksApi } from "@/lib/api";
 import type { KanbanColumn, TaskBoardResponse, TaskItem } from "@/lib/api-types";
 import { useProjectWebSocket, type RealtimePacket } from "@/lib/ws";
 import "@/components/workspace/workspace.css";
-
-const accentDotColor: Record<string, string> = {
-  amber: "#f59e0b",
-  sky: "#38bdf8",
-  purple: "#a78bfa",
-  emerald: "#34d399",
-};
 
 const priorityBadgeStyle = {
   high: { label: "Khẩn cấp", bg: "#ef444426", color: "#f87171" },
@@ -201,6 +195,7 @@ function KanbanColumnDropZone({
     id: `column-${column.position}`,
     data: { columnPosition: column.position },
   });
+  const accent = getColumnAccentStyles(column.accent_color);
 
   return (
     <Flex
@@ -213,29 +208,45 @@ function KanbanColumnDropZone({
       flexShrink="0"
       bg="shell.panel"
       borderWidth="1px"
-      borderColor={isOver ? "shell.amber" : "shell.border"}
+      borderColor={isOver ? accent.hex : accent.columnBorder}
       rounded="16px"
-      p="3.5"
-      gap="3"
+      overflow="hidden"
       transition="border-color 0.15s ease"
     >
-      <Flex justify="space-between" align="center" gap="2">
+      <Flex
+        justify="space-between"
+        align="center"
+        gap="2"
+        px="3.5"
+        py="3"
+        bg="shell.panel"
+        bgImage={accent.headerBg}
+        borderTopWidth="3px"
+        borderTopColor={accent.hex}
+        borderBottomWidth="1px"
+        borderBottomColor={accent.headerBorderBottom}
+        data-column-accent={accent.hex}
+      >
         <HStack gap="2" minW="0">
           <Box
             boxSize="2.5"
             rounded="full"
-            bg={accentDotColor[column.accent_color] ?? "#f59e0b"}
+            bg={accent.hex}
+            boxShadow={accent.dotGlow}
             flexShrink="0"
           />
-          <Heading as="h2" fontSize="13px" fontWeight="700" truncate>
+          <Heading as="h2" fontSize="13px" fontWeight="700" color="shell.fg" truncate>
             {column.title}
           </Heading>
           <Badge
-            bg="shell.card"
-            color="shell.muted"
+            bg={accent.badgeBg}
+            color="shell.fg"
+            borderWidth="1px"
+            borderColor={accent.badgeBorder}
             rounded="full"
             fontFamily="mono"
             fontSize="11px"
+            px="2"
           >
             {tasks.length}
           </Badge>
@@ -244,7 +255,9 @@ function KanbanColumnDropZone({
           <Button
             size="xs"
             variant="ghost"
-            color="shell.muted"
+            color="shell.fg"
+            opacity={0.78}
+            _hover={{ opacity: 1, bg: "whiteAlpha.100" }}
             aria-label={`Thêm công việc vào ${column.title}`}
             onClick={() => onAddTask(column.position)}
           >
@@ -256,7 +269,9 @@ function KanbanColumnDropZone({
                 <Button
                   size="xs"
                   variant="ghost"
-                  color="shell.muted"
+                  color="shell.fg"
+                  opacity={0.78}
+                  _hover={{ opacity: 1, bg: "whiteAlpha.100" }}
                   aria-label={`Tùy chọn cột ${column.title}`}
                 >
                   <ShellIcon name="more_horiz" size={16} />
@@ -266,7 +281,7 @@ function KanbanColumnDropZone({
                 <Menu.Positioner>
                   <Menu.Content bg="shell.card" color="shell.fg" borderColor="shell.border">
                     <Menu.Item value="rename" onClick={() => onRenameColumn(column)}>
-                      Đổi tên cột
+                      Chỉnh sửa cột
                     </Menu.Item>
                     <Menu.Item
                       value="delete"
@@ -283,37 +298,41 @@ function KanbanColumnDropZone({
         </HStack>
       </Flex>
 
-      <SortableContext
-        items={tasks.map((t) => t.id)}
-        strategy={verticalListSortingStrategy}
-      >
-        <Stack gap="2.5" minH="80px" flex="1">
-          {tasks.map((task) => (
-            <SortableTaskCard key={task.id} task={task} onOpen={onOpenTask} />
-          ))}
-          {tasks.length === 0 && (
-            <Flex
-              align="center"
-              justify="center"
-              py="6"
-              rounded="10px"
-              borderWidth="1px"
-              borderStyle="dashed"
-              borderColor="shell.border"
-              color="shell.subtle"
-              fontSize="12px"
-            >
-              Kéo thả thẻ vào đây
-            </Flex>
-          )}
-        </Stack>
-      </SortableContext>
+      <Box p="3.5" pt="3" flex="1" display="flex" flexDirection="column">
+        <SortableContext
+          items={tasks.map((t) => t.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          <Stack gap="2.5" minH="80px" flex="1">
+            {tasks.map((task) => (
+              <SortableTaskCard key={task.id} task={task} onOpen={onOpenTask} />
+            ))}
+            {tasks.length === 0 && (
+              <Flex
+                align="center"
+                justify="center"
+                py="6"
+                rounded="10px"
+                borderWidth="1px"
+                borderStyle="dashed"
+                borderColor="shell.border"
+                color="shell.subtle"
+                fontSize="12px"
+              >
+                Kéo thả thẻ vào đây
+              </Flex>
+            )}
+          </Stack>
+        </SortableContext>
+      </Box>
     </Flex>
   );
 }
 
 export function KanbanPage() {
   const { projectId = "teamhub" } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { projects } = useWorkspace();
   const { user, token } = useAuth();
   const { t } = useI18n();
@@ -321,10 +340,13 @@ export function KanbanPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const listView = searchParams.get("view") === "list";
 
+  const initialOpenCreate = Boolean(
+    (location.state as { openCreateTask?: boolean } | null)?.openCreateTask,
+  );
   const [query, setQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [onlyMine, setOnlyMine] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(initialOpenCreate);
   const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
   const [createColumn, setCreateColumn] = useState(0);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
@@ -365,14 +387,14 @@ export function KanbanPage() {
   useProjectWebSocket(projectId, token, user?.id, handleRealtimeEvent);
 
   useEffect(() => {
-    const open = () => {
-      setEditingTask(null);
-      setCreateColumn(0);
-      setCreating(true);
-    };
-    window.addEventListener("teamhub:create-task", open);
-    return () => window.removeEventListener("teamhub:create-task", open);
-  }, []);
+    const state = location.state as { openCreateTask?: boolean } | null;
+    if (state?.openCreateTask) {
+      navigate(`${location.pathname}${location.search}`, {
+        replace: true,
+        state: null,
+      });
+    }
+  }, [location.pathname, location.search, location.state, navigate]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -796,12 +818,13 @@ export function KanbanPage() {
               columns.map((col) => {
                 const colTasks = filteredTasks.filter((item) => item.column === col.position);
                 const isCollapsed = Boolean(collapsed[col.position]);
+                const accent = getColumnAccentStyles(col.accent_color);
                 return (
                   <Box
                     key={col.id}
                     bg="shell.panel"
                     borderWidth="1px"
-                    borderColor="shell.border"
+                    borderColor={accent.columnBorder}
                     rounded="16px"
                     overflow="hidden"
                   >
@@ -809,10 +832,14 @@ export function KanbanPage() {
                       px="4"
                       py="3"
                       bg="shell.card"
+                      bgImage={accent.listHeaderBg}
+                      borderLeftWidth="3px"
+                      borderLeftColor={accent.hex}
                       borderBottomWidth={isCollapsed ? "0" : "1px"}
-                      borderColor="shell.border"
+                      borderBottomColor={accent.headerBorderBottom}
                       align="center"
                       justify="space-between"
+                      data-column-accent={accent.hex}
                     >
                       <chakra.button
                         type="button"
@@ -834,12 +861,20 @@ export function KanbanPage() {
                         <Box
                           boxSize="2.5"
                           rounded="full"
-                          bg={accentDotColor[col.accent_color] ?? "#f59e0b"}
+                          bg={accent.hex}
+                          boxShadow={accent.dotGlow}
                         />
                         <Text fontSize="13px" fontWeight="700">
                           {col.title}
                         </Text>
-                        <Badge bg="shell.panel" color="shell.muted" rounded="full">
+                        <Badge
+                          bg={accent.badgeBg}
+                          color="shell.fg"
+                          borderWidth="1px"
+                          borderColor={accent.badgeBorder}
+                          rounded="full"
+                          px="2"
+                        >
                           {colTasks.length}
                         </Badge>
                       </chakra.button>

@@ -4,7 +4,7 @@ Tất cả các màn hình workspace kết nối trực tiếp Backend FastAPI (
 
 | Màn hình | Route | Tính năng đã triển khai |
 |---|---|---|
-| Kanban Board | `/projects/:projectId/board` | Kéo-thả mượt `@dnd-kit` + `DragOverlay`, lọc từ khóa/ưu tiên/việc của tôi, tạo/sửa/xóa/bình luận công việc, tùy chỉnh cột (thêm/đổi tên/xóa), thanh tiến độ theo dữ liệu thật |
+| Kanban Board | `/projects/:projectId/board` | Kéo-thả mượt `@dnd-kit` + `DragOverlay`, lọc từ khóa/ưu tiên/việc của tôi, tạo/sửa/xóa/bình luận công việc, header cột tô màu theo màu nhấn, tùy chỉnh cột kèm bảng chọn màu tự do (spectrum 2D + hue + hex + preset), thanh tiến độ theo dữ liệu thật |
 | Danh sách công việc | `/projects/:projectId/board?view=list` | Nhóm theo cột, thu/mở nhóm bằng click/Enter/Space, checkbox hoàn thành thật (`PATCH /tasks/{id}`), đồng bộ từ khóa/lọc khi chuyển Bảng ↔ Danh sách |
 | Trò chuyện (Chat) | `/projects/:projectId/chat?channel=...` | Kênh nhóm + tạo kênh mới, tin nhắn trực tiếp (DM) riêng tư, trả lời (quoted reply), sửa inline, thu hồi tin nhắn, đếm tin chưa đọc, trạng thái đang gõ (typing) & trực tuyến (presence) qua WebSocket |
 | Lịch & Cuộc họp | `/projects/:projectId/calendar` | Lịch biểu chung hiển thị cả Cuộc họp & Hạn công việc theo Ngày/Tuần/Tháng, lọc chỉ việc của tôi, kéo-thả dời deadline công việc trực tiếp trên lịch, tạo/sửa/hủy cuộc họp kèm link Google Meet, RSVP, tải tệp `.ics`, phát nhắc lịch Pub/Sub chống trùng lặp |
