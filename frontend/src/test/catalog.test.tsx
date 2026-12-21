@@ -65,7 +65,7 @@ describe("Project catalog", () => {
   it("validates and creates a project that can be opened through its new route", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRoutes />, "/projects");
-    await user.click(screen.getByRole("button", { name: "+ Tạo dự án mới" }));
+    await user.click(screen.getByRole("button", { name: /Tạo dự án mới/ }));
     const dialog = await screen.findByRole("dialog", {
       name: "Khởi tạo dự án mới",
     });
@@ -101,11 +101,14 @@ describe("Project catalog", () => {
     await user.click(
       screen.getByRole("button", { name: "Tùy chọn Portfolio & Tech Blog" }),
     );
-    const rename = await screen.findByRole("menuitem", {
-      name: "Đổi tên dự án",
+    expect(
+      screen.queryByRole("menuitem", { name: "Đổi tên dự án" }),
+    ).not.toBeInTheDocument();
+    const settingsItem = await screen.findByRole("menuitem", {
+      name: "Cài đặt dự án",
     });
-    await user.pointer({ target: rename, keys: "[MouseLeft>]" });
-    await user.pointer({ target: rename, keys: "[/MouseLeft]" });
+    await user.pointer({ target: settingsItem, keys: "[MouseLeft>]" });
+    await user.pointer({ target: settingsItem, keys: "[/MouseLeft]" });
     const dialog = await screen.findByRole("dialog", {
       name: "Chỉnh sửa dự án",
     });

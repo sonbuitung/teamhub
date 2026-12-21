@@ -185,3 +185,39 @@ class TestPersistenceAndExtendedAPIs(BackendTestCase):
             self.assertEqual(presence["event"], "presence.updated")
             ws.send_json({"action": "ping"})
             self.assertEqual(ws.receive_json()["event"], "pong")
+
+    def test_reorder_kanban_columns_and_remap_tasks(self) -> None:
+        _, initial_board = self.app.dispatch("GET", "/api/v1/projects/teamhub/tasks")
+        cols = initial_board["columns"]
+        self.assertGreaterEqual(len(cols), 4)
+        original_ids = [col["id"] for col in cols]
+        done_tasks_before = {
+            t["id"] for t in initial_board["items"] if t["column"] == cols[3]["position"]
+        }
+
+        # Di chuyển cột cuối (Done) lên đầu tiên
+        reordered_ids = [original_ids[3], original_ids[0], original_ids[1], original_ids[2]]
+        status, reordered_cols = self.app.dispatch(
+            "PATCH",
+            "/api/v1/projects/teamhub/columns/reorder",
+            body={"columnIds": reordered_ids},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual([c["id"] for c in reordered_cols], reordered_ids)
+        self.assertEqual([c["position"] for c in reordered_cols], [0, 1, 2, 3])
+
+        # Kiểm tra task đi theo đúng cột mới và trạng thái hoàn thành không bị lệch
+        _, updated_board = self.app.dispatch("GET", "/api/v1/projects/teamhub/tasks")
+        self.assertEqual([c["id"] for c in updated_board["columns"]], reordered_ids)
+        done_tasks_after = {
+            t["id"] for t in updated_board["items"] if t["column"] == 0
+        }
+        self.assertEqual(done_tasks_after, done_tasks_before)
+
+        # Kiểm tra validate khi gửi thiếu cột
+        bad_status, _ = self.app.dispatch(
+            "PATCH",
+            "/api/v1/projects/teamhub/columns/reorder",
+            body={"columnIds": original_ids[:2]},
+        )
+        self.assertEqual(bad_status, 422)

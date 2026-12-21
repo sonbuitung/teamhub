@@ -1,4 +1,4 @@
-// Responsive application frame; drawer focus returns to its header trigger.
+// Responsive full-height application frame without global top header; drawer focus returns to its mobile trigger.
 import {
   Box,
   CloseButton,
@@ -9,10 +9,10 @@ import {
 } from "@chakra-ui/react";
 import { useRef, useState } from "react";
 import { Outlet, useLocation, useParams } from "react-router-dom";
-import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 import { Breadcrumb } from "./breadcrumb";
 import { ShellIcon } from "./shell-primitives";
+
 export function AppShell() {
   const { projectId } = useParams();
   const { pathname } = useLocation();
@@ -25,13 +25,11 @@ export function AppShell() {
         "--chakra-colors-shell-panel": "#111724",
         "--chakra-colors-shell-card": "#151c2c",
         "--chakra-colors-shell-border": "#272e3d",
-        "--chakra-colors-shell-header": "#111724e6",
       }
     : pathname.endsWith("/chat")
       ? {
           "--chakra-colors-shell-panel": "#0f1623",
           "--chakra-colors-shell-border": "#1f293db3",
-          "--chakra-colors-shell-header": "#0b0f17e6",
         }
       : {};
   const autoExpanded = useBreakpointValue({ base: false, lg: true }) ?? false;
@@ -40,6 +38,7 @@ export function AppShell() {
   const sidebarWidth = expanded ? "288px" : "72px";
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+
   return (
     <Box bg="shell.canvas" minH="100dvh" css={shellVariables}>
       <Box
@@ -57,6 +56,29 @@ export function AppShell() {
       >
         <a href="#main-content">Đến nội dung chính</a>
       </Box>
+
+      {/* Compact mobile-only drawer trigger so screens keep full height with no header bar */}
+      <IconButton
+        ref={triggerRef}
+        aria-label="Mở điều hướng"
+        onClick={() => setOpen(true)}
+        display={{ base: "inline-flex", md: "none" }}
+        position="fixed"
+        top="3"
+        left="3"
+        zIndex="sticky"
+        size="sm"
+        bg="shell.panel"
+        color="shell.fg"
+        borderWidth="1px"
+        borderColor="shell.border"
+        rounded="lg"
+        shadow="md"
+        _hover={{ bg: "shell.card", borderColor: "shell.amberBorder" }}
+      >
+        <ShellIcon name="menu" size={20} />
+      </IconButton>
+
       <Box
         as="aside"
         aria-label="Thanh bên"
@@ -74,18 +96,18 @@ export function AppShell() {
       >
         <Sidebar expanded={expanded} />
       </Box>
+
       <Box
         ml={{ base: "0", md: sidebarWidth }}
         minW="0"
         transition="margin-left 280ms cubic-bezier(0.22, 1, 0.36, 1)"
         _motionReduce={{ transition: "none" }}
       >
-        <Header onOpen={() => setOpen(true)} triggerRef={triggerRef} />
         <Box
           as="main"
           id="main-content"
           tabIndex={-1}
-          minH="calc(100dvh - 64px)"
+          minH="100dvh"
           px={catalog || canvas ? "0" : { base: "4", md: "6", lg: "8" }}
           py={catalog || canvas ? "0" : "6"}
         >
@@ -97,6 +119,7 @@ export function AppShell() {
           <Outlet />
         </Box>
       </Box>
+
       <IconButton
         aria-label={expanded ? "Thu gọn thanh bên" : "Mở rộng thanh bên"}
         aria-expanded={expanded}
@@ -136,6 +159,7 @@ export function AppShell() {
           size={20}
         />
       </IconButton>
+
       <Drawer.Root
         open={open}
         onOpenChange={(event) => setOpen(event.open)}

@@ -157,10 +157,10 @@ Frontmatter ở trên là nguồn chuẩn cho component và trang design system.
 - Button: solid, outline, ghost; Input: thường, focus, invalid, disabled; Badge: subtle, outline.
 - Card, Menu, Drawer, Tooltip dùng slot recipes; không tạo wrapper thay thế toàn bộ Chakra.
 - Heading tối đa weight 600; font được bundle, có Vietnamese subset.
-- Focus bàn phím có outline amber; reduced motion tắt chuyển động.
-- Input dùng chung và vị trí áp dụng: [input](./INPUTS.md).
+- Tài liệu HTML đặt cố định `class="dark"`; `system.ts` định nghĩa đầy đủ semantic token tối (`bg`, `fg`, `border`, `gray.subtle`, `focusRing`) và recipe cho `button`/`input`/`textarea`/`breadcrumb` để tránh nền trắng mặc định khi focus/expanded và chữ đen khi hover breadcrumb.
+- Toàn bộ modal dùng hệ phân cấp 3 vùng từ `components/ui/app-modal.tsx` (Header – Body – Footer) kèm bộ chọn ngày/giờ tùy biến Obsidian Amber trong [input](./INPUTS.md).
 - Sidebar desktop/tablet chuyển chiều rộng, margin nội dung và vị trí nút cùng easing `cubic-bezier(0.22, 1, 0.36, 1)` trong 280ms; reduced motion tắt transition.
-- Desktop từ 1200px: sidebar 288px. Tablet từ 768px: rail 72px. Mobile: drawer. Header 64px.
+- Desktop từ 1200px: sidebar 288px. Tablet từ 768px: rail 72px. Mobile: drawer (nút mở nổi góc trái trên). Không dùng thanh header trên cùng để tối đa chiều cao mọi màn hình (`100dvh`).
 - Nội dung trang mẫu tối đa 1440px; Kanban/chat có thể dùng toàn chiều rộng vùng nội dung sau này.
 - Màu chỉ định qua semantic token trong component; không khẳng định đạt chuẩn tương phản khi chưa đo.
 - Trang /dev/design-system chỉ có trong development, không được bundle vào production.
@@ -180,5 +180,5 @@ Nguồn: [TeamHub Collaboration Platform](https://stitch.withgoogle.com/projects
 - Sidebar của mọi tab dự án dùng Inter 13px, hàng điều hướng cao 44px, ô chọn dự án cao 48px, bo 8px; không đổi font/padding/kích thước theo route. Mọi tab active nền amber; hover giữ màu active; focus bàn phím outline amber 2px, offset 3px.
 - Nút mở/thu sidebar là hình tròn 32px luôn hiện ở trung điểm cạnh phải, tâm nằm trên ranh giới với nội dung. Mũi tên trái khi mở 288px, phải khi thu thành rail 72px; hỗ trợ Tab/Enter/Space và `aria-expanded`. Mặc định desktop mở, tablet thu gọn; lựa chọn giữ khi đổi mục/project, reset khi reload. Mobile giữ drawer, nút tròn ẩn.
 - Badge số project/task ở sidebar lấy từ store phiên; nhóm kênh/yêu thích ngoài đã bỏ. Kênh và metadata trong canvas là mẫu theo [Chat/Kanban](../context/WORKSPACE_SCREENS.md). Palette danh mục ghi đè CSS variable semantic `--chakra-colors-shell-*`, kể cả portal dialog.
-- Tìm kiếm header lọc các project trong phiên; Ctrl/Cmd+K để focus, Escape đóng kết quả. Các nút chưa có nghiệp vụ mở thông báo bản xem trước.
-- Link về danh mục nằm ở logo TeamHub và menu Trợ giúp; trang design system nằm trong menu Trợ giúp/Cài đặt tài khoản khi development.
+- Ô chọn dự án trên sidebar chỉ hiển thị sau khi đã chọn một dự án cụ thể (ẩn ở `/projects`). Cuối sidebar chia 2 nhóm: nhóm nút dự án (đã bỏ nút `?`) và phía dưới là nhóm cài đặt người dùng gồm Thông báo (icon chuông) và Tài khoản (menu hồ sơ, switch chuyển ngôn ngữ Anh–Việt, đăng xuất; kèm link design system khi development).
+- Link về danh mục nằm ở logo TeamHub và menu chọn dự án.

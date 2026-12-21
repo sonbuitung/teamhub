@@ -19,6 +19,10 @@ import { useI18n } from "@/app/i18n-context";
 import { ShellIcon } from "@/components/layout/shell-primitives";
 import { ChannelDialog } from "@/components/workspace/channel-dialog";
 import { ChatComposer } from "@/components/workspace/chat-composer";
+import {
+  renderRichMessage,
+  stripRichFormatting,
+} from "@/components/workspace/chat-rich-text";
 import { chatApi, projectsApi } from "@/lib/api";
 import type { ChatChannel, ChatMessage } from "@/lib/api-types";
 import { useProjectWebSocket, type RealtimePacket } from "@/lib/ws";
@@ -73,7 +77,44 @@ export function ChatPage() {
     () => onlineOverride ?? channelsQuery.data?.onlineUserIds ?? [],
     [onlineOverride, channelsQuery.data],
   );
-  const members = membersQuery.data ?? [];
+  const members = useMemo(() => membersQuery.data ?? [], [membersQuery.data]);
+
+  // Unified direct-message roster: one row per teammate merged with their existing DM channel state.
+  const directMessageEntries = useMemo(() => {
+    const matchedDmIds = new Set<string>();
+    const teammates = members.filter((m) => m.userId !== user?.id);
+
+    const memberEntries = teammates.map((member) => {
+      const existingDm = dmChannels.find(
+        (dm) =>
+          dm.participantIds?.includes(member.userId) ||
+          dm.name.toLowerCase() === member.fullName.toLowerCase(),
+      );
+      if (existingDm) matchedDmIds.add(existingDm.id);
+      return {
+        key: member.userId,
+        userId: member.userId,
+        name: member.fullName,
+        isOnline: onlineUserIds.includes(member.userId) || member.isOnline,
+        channel: existingDm ?? null,
+        unreadCount: existingDm?.unreadCount ?? 0,
+      };
+    });
+
+    // Preserve any legacy DM channels whose teammate isn't in the current members list.
+    const orphanDms = dmChannels
+      .filter((dm) => !matchedDmIds.has(dm.id))
+      .map((dm) => ({
+        key: dm.id,
+        userId: null as string | null,
+        name: dm.name,
+        isOnline: false,
+        channel: dm,
+        unreadCount: dm.unreadCount,
+      }));
+
+    return [...memberEntries, ...orphanDms];
+  }, [members, user?.id, dmChannels, onlineUserIds]);
 
   const requestedChannel = params.get("channel");
   const activeChannel: ChatChannel | undefined = useMemo(() => {
@@ -233,7 +274,7 @@ export function ChatPage() {
   return (
     <Flex
       direction={{ base: "column", md: "row" }}
-      h="calc(100vh - 64px)"
+      h="100dvh"
       bg="shell.canvas"
       color="shell.fg"
       fontFamily="'Inter Variable', sans-serif"
@@ -319,73 +360,67 @@ export function ChatPage() {
           >
             {t("chat.directMessages")}
           </Text>
-          {dmChannels.map((dm) => {
-            const isActive = activeChannel?.id === dm.id;
+          {directMessageEntries.map((entry) => {
+            const isActive =
+              Boolean(entry.channel) && activeChannel?.id === entry.channel?.id;
             return (
               <Button
-                key={dm.id}
+                key={entry.key}
                 size="sm"
                 variant="ghost"
                 justifyContent="space-between"
                 rounded="10px"
                 px="2.5"
-                h="34px"
+                h="36px"
                 bg={isActive ? "shell.amberBg" : "transparent"}
                 color={isActive ? "shell.amberText" : "shell.muted"}
-                onClick={() => selectChannel(dm)}
+                borderWidth="1px"
+                borderColor={isActive ? "shell.amberBorder" : "transparent"}
+                fontWeight={isActive ? "700" : "500"}
+                _hover={{
+                  bg: isActive ? "shell.amberBg" : "#1c2638",
+                  color: isActive ? "shell.amberText" : "shell.fg",
+                }}
+                onClick={() => {
+                  if (entry.channel) {
+                    selectChannel(entry.channel);
+                  } else if (entry.userId) {
+                    startDirectMessage(entry.userId, entry.name);
+                  }
+                }}
               >
                 <HStack gap="2" minW="0">
-                  <ShellIcon name="chat_bubble" size={14} />
-                  <Text truncate>{dm.name}</Text>
+                  <Box
+                    boxSize="2"
+                    rounded="full"
+                    bg={entry.isOnline ? "shell.online" : "shell.subtle"}
+                    flexShrink="0"
+                  />
+                  <Text truncate fontSize="13px">
+                    {entry.name}
+                  </Text>
                 </HStack>
-                {dm.unreadCount > 0 && (
-                  <Badge bg="shell.amber" color="shell.canvas" rounded="full" fontSize="10px">
-                    {dm.unreadCount}
+                {entry.unreadCount > 0 && (
+                  <Badge
+                    bg="shell.amber"
+                    color="shell.canvas"
+                    rounded="full"
+                    fontSize="10px"
+                  >
+                    {entry.unreadCount}
                   </Badge>
                 )}
               </Button>
             );
           })}
-
-          {members
-            .filter((m) => m.userId !== user?.id)
-            .map((member) => {
-              const isOnline = onlineUserIds.includes(member.userId) || member.isOnline;
-              return (
-                <Button
-                  key={member.userId}
-                  size="xs"
-                  variant="ghost"
-                  justifyContent="space-between"
-                  rounded="8px"
-                  px="2.5"
-                  h="32px"
-                  color="shell.muted"
-                  _hover={{ bg: "shell.card", color: "shell.fg" }}
-                  onClick={() => startDirectMessage(member.userId, member.fullName)}
-                >
-                  <HStack gap="2" minW="0">
-                    <Box
-                      boxSize="2"
-                      rounded="full"
-                      bg={isOnline ? "shell.online" : "shell.subtle"}
-                      flexShrink="0"
-                    />
-                    <Text truncate fontSize="12px">
-                      {member.fullName}
-                    </Text>
-                  </HStack>
-                  <ShellIcon name="maps_ugc" size={13} />
-                </Button>
-              );
-            })}
         </Stack>
       </Flex>
 
       {/* Main Message Panel */}
       <Flex direction="column" flex="1" minW="0" minH="0">
         <Flex
-          px={{ base: "4", md: "6" }}
+          pl={{ base: "14", md: "6" }}
+          pr={{ base: "4", md: "6" }}
           py="3.5"
           bg="shell.panel"
           borderBottomWidth="1px"
@@ -463,167 +498,245 @@ export function ChatPage() {
               const isOnline = onlineUserIds.includes(msg.senderId);
               const isEditing = editingId === msg.id;
 
-              return (
-                <Flex key={msg.id} gap="3.5" align="start">
-                  <Flex
-                    position="relative"
-                    boxSize="9"
-                    rounded="full"
-                    bg={isOwn ? "shell.amberBg" : "shell.card"}
-                    color={isOwn ? "shell.amber" : "shell.fg"}
-                    borderWidth="1px"
-                    borderColor={isOwn ? "shell.amberBorder" : "shell.border"}
-                    align="center"
-                    justify="center"
-                    fontSize="12px"
-                    fontWeight="700"
-                    flexShrink="0"
+              const avatarNode = (
+                <Flex
+                  position="relative"
+                  boxSize="8"
+                  rounded="full"
+                  bg={isOwn ? "shell.amberBg" : "shell.card"}
+                  color={isOwn ? "shell.amber" : "shell.fg"}
+                  borderWidth="1px"
+                  borderColor={isOwn ? "shell.amberBorder" : "shell.border"}
+                  align="center"
+                  justify="center"
+                  fontSize="11px"
+                  fontWeight="700"
+                  flexShrink="0"
+                  mt="5"
+                >
+                  {msg.senderName.slice(0, 2).toUpperCase()}
+                  {isOnline && (
+                    <Box
+                      position="absolute"
+                      bottom="0"
+                      right="0"
+                      boxSize="2.5"
+                      rounded="full"
+                      bg="shell.online"
+                      borderWidth="2px"
+                      borderColor="shell.canvas"
+                    />
+                  )}
+                </Flex>
+              );
+
+              const actionsNode = !msg.isDeleted && !isEditing && (
+                <HStack
+                  gap="0.5"
+                  alignSelf="center"
+                  flexShrink="0"
+                  opacity={{ base: 1, md: 0.72 }}
+                  transition="opacity 150ms ease"
+                  _groupHover={{ opacity: 1 }}
+                  _focusWithin={{ opacity: 1 }}
+                >
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    color="shell.muted"
+                    _hover={{ bg: "shell.card", color: "shell.fg" }}
+                    aria-label="Trả lời tin nhắn"
+                    onClick={() => setReplyTo(msg)}
                   >
-                    {msg.senderName.slice(0, 2).toUpperCase()}
-                    {isOnline && (
-                      <Box
-                        position="absolute"
-                        bottom="0"
-                        right="0"
-                        boxSize="2.5"
-                        rounded="full"
-                        bg="shell.online"
-                        borderWidth="2px"
-                        borderColor="shell.canvas"
-                      />
-                    )}
-                  </Flex>
-
-                  <Box flex="1" maxW="760px" minW="0">
-                    <Flex align="center" justify="space-between" gap="2">
-                      <HStack gap="2">
-                        <Text fontSize="13.5px" fontWeight="700" color={isOwn ? "shell.amberText" : "shell.fg"}>
-                          {msg.senderName}
-                        </Text>
-                        <Text fontFamily="mono" fontSize="11px" color="shell.subtle">
-                          {formatMsgTime(msg.createdAt)}
-                        </Text>
-                        {msg.isEdited && !msg.isDeleted && (
-                          <Text fontSize="10px" color="shell.subtle">
-                            ({t("chat.edited")})
-                          </Text>
-                        )}
-                      </HStack>
-
-                      {!msg.isDeleted && !isEditing && (
-                        <HStack gap="1">
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            color="shell.muted"
-                            aria-label="Trả lời tin nhắn"
-                            onClick={() => setReplyTo(msg)}
-                          >
-                            <ShellIcon name="reply" size={14} />
-                          </Button>
-                          {isOwn && (
-                            <>
-                              <Button
-                                size="xs"
-                                variant="ghost"
-                                color="shell.muted"
-                                aria-label="Sửa tin nhắn"
-                                onClick={() => {
-                                  setEditingId(msg.id);
-                                  setEditingDraft(msg.content);
-                                }}
-                              >
-                                <ShellIcon name="edit" size={14} />
-                              </Button>
-                              <Button
-                                size="xs"
-                                variant="ghost"
-                                color="shell.unread"
-                                aria-label="Thu hồi tin nhắn"
-                                onClick={() => deleteMutation.mutate(msg.id)}
-                              >
-                                <ShellIcon name="delete" size={14} />
-                              </Button>
-                            </>
-                          )}
-                        </HStack>
-                      )}
-                    </Flex>
-
-                    {parentMsg && (
-                      <Box
-                        mt="1.5"
-                        px="2.5"
-                        py="1.5"
-                        rounded="8px"
-                        bg="shell.card"
-                        borderLeftWidth="2px"
-                        borderLeftColor="shell.amber"
-                        fontSize="12px"
+                    <ShellIcon name="reply" size={15} />
+                  </Button>
+                  {isOwn && (
+                    <>
+                      <Button
+                        size="xs"
+                        variant="ghost"
                         color="shell.muted"
-                      >
-                        <Text fontWeight="600" fontSize="11px" color="shell.amberText">
-                          {parentMsg.senderName}
-                        </Text>
-                        <Text truncate>{parentMsg.content}</Text>
-                      </Box>
-                    )}
-
-                    {isEditing ? (
-                      <chakra.form
-                        mt="2"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          if (editingDraft.trim()) {
-                            editMutation.mutate({
-                              messageId: msg.id,
-                              content: editingDraft.trim(),
-                            });
-                          }
+                        _hover={{ bg: "shell.card", color: "shell.fg" }}
+                        aria-label="Sửa tin nhắn"
+                        onClick={() => {
+                          setEditingId(msg.id);
+                          setEditingDraft(stripRichFormatting(msg.content));
                         }}
                       >
-                        <HStack gap="2">
-                          <Input
-                            aria-label="Chỉnh sửa nội dung tin nhắn"
-                            value={editingDraft}
-                            onChange={(e) => setEditingDraft(e.target.value)}
-                            bg="shell.card"
-                            borderColor="shell.amber"
-                            color="shell.fg"
-                            size="sm"
-                            rounded="8px"
-                          />
-                          <Button type="submit" size="xs" bg="shell.amber" color="shell.canvas">
-                            Lưu
-                          </Button>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="ghost"
-                            onClick={() => setEditingId(null)}
-                          >
-                            Hủy
-                          </Button>
-                        </HStack>
-                      </chakra.form>
-                    ) : (
-                      <Box
-                        mt="1.5"
-                        p="3"
-                        rounded="14px"
-                        bg={msg.isDeleted ? "shell.canvas" : "shell.panel"}
-                        borderWidth="1px"
-                        borderColor={msg.isDeleted ? "shell.border" : "#1f293db3"}
-                        fontSize="13.5px"
-                        fontStyle={msg.isDeleted ? "italic" : "normal"}
-                        color={msg.isDeleted ? "shell.subtle" : "shell.fg"}
-                        whiteSpace="pre-wrap"
-                        overflowWrap="anywhere"
+                        <ShellIcon name="edit" size={15} />
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        color="shell.unread"
+                        _hover={{ bg: "shell.card" }}
+                        aria-label="Thu hồi tin nhắn"
+                        onClick={() => deleteMutation.mutate(msg.id)}
                       >
-                        {msg.content}
-                      </Box>
-                    )}
-                  </Box>
+                        <ShellIcon name="delete" size={15} />
+                      </Button>
+                    </>
+                  )}
+                </HStack>
+              );
+
+              return (
+                <Flex
+                  key={msg.id}
+                  data-message-side={isOwn ? "right" : "left"}
+                  className="group"
+                  w="full"
+                  justify={isOwn ? "flex-end" : "flex-start"}
+                  align="flex-start"
+                  gap="2.5"
+                >
+                  {!isOwn && avatarNode}
+
+                  <Flex
+                    direction="column"
+                    align={isOwn ? "flex-end" : "flex-start"}
+                    maxW={{ base: "84%", md: "70%" }}
+                    minW="0"
+                  >
+                    {/* Sender metadata */}
+                    <HStack
+                      gap="2"
+                      mb="1"
+                      px="1"
+                      flexDirection={isOwn ? "row-reverse" : "row"}
+                    >
+                      <Text
+                        fontSize="12px"
+                        fontWeight="600"
+                        color={isOwn ? "shell.amberText" : "shell.fg"}
+                      >
+                        {msg.senderName}
+                      </Text>
+                      <Text fontFamily="mono" fontSize="10.5px" color="shell.subtle">
+                        {formatMsgTime(msg.createdAt)}
+                      </Text>
+                      {msg.isEdited && !msg.isDeleted && (
+                        <Text fontSize="10px" color="shell.subtle">
+                          ({t("chat.edited")})
+                        </Text>
+                      )}
+                    </HStack>
+
+                    {/* Bubble + side actions */}
+                    <Flex
+                      align="center"
+                      gap="1.5"
+                      flexDirection={isOwn ? "row-reverse" : "row"}
+                      maxW="full"
+                    >
+                      {isEditing ? (
+                        <chakra.form
+                          w={{ base: "260px", sm: "360px", md: "440px" }}
+                          maxW="full"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            if (editingDraft.trim()) {
+                              editMutation.mutate({
+                                messageId: msg.id,
+                                content: editingDraft.trim(),
+                              });
+                            }
+                          }}
+                        >
+                          <HStack gap="2">
+                            <Input
+                              aria-label="Chỉnh sửa nội dung tin nhắn"
+                              value={editingDraft}
+                              onChange={(e) => setEditingDraft(e.target.value)}
+                              bg="shell.card"
+                              borderColor="shell.amber"
+                              color="shell.fg"
+                              size="sm"
+                              rounded="10px"
+                            />
+                            <Button
+                              type="submit"
+                              size="xs"
+                              bg="shell.amber"
+                              color="shell.canvas"
+                            >
+                              Lưu
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => setEditingId(null)}
+                            >
+                              Hủy
+                            </Button>
+                          </HStack>
+                        </chakra.form>
+                      ) : (
+                        <Box
+                          px="3.5"
+                          py="2.5"
+                          rounded="16px"
+                          roundedTopRight={isOwn ? "4px" : "16px"}
+                          roundedTopLeft={isOwn ? "16px" : "4px"}
+                          bg={
+                            msg.isDeleted
+                              ? "shell.canvas"
+                              : isOwn
+                                ? "#f59e0b1f"
+                                : "shell.card"
+                          }
+                          borderWidth="1px"
+                          borderColor={
+                            msg.isDeleted
+                              ? "shell.border"
+                              : isOwn
+                                ? "shell.amberBorder"
+                                : "shell.border"
+                          }
+                          shadow={msg.isDeleted ? "none" : "0 2px 10px #00000028"}
+                          fontSize="13.5px"
+                          lineHeight="1.55"
+                          fontStyle={msg.isDeleted ? "italic" : "normal"}
+                          color={msg.isDeleted ? "shell.subtle" : "shell.fg"}
+                          whiteSpace="pre-wrap"
+                          overflowWrap="anywhere"
+                        >
+                          {parentMsg && (
+                            <Box
+                              mb="2"
+                              px="2.5"
+                              py="1.5"
+                              rounded="8px"
+                              bg={isOwn ? "#0b0f1766" : "shell.panel"}
+                              borderLeftWidth="2px"
+                              borderLeftColor="shell.amber"
+                              fontSize="12px"
+                              color="shell.muted"
+                            >
+                              <Text
+                                fontWeight="600"
+                                fontSize="11px"
+                                color="shell.amberText"
+                              >
+                                {parentMsg.senderName}
+                              </Text>
+                              <Text truncate>
+                                {stripRichFormatting(parentMsg.content)}
+                              </Text>
+                            </Box>
+                          )}
+                          {msg.isDeleted
+                            ? msg.content
+                            : renderRichMessage(msg.content)}
+                        </Box>
+                      )}
+
+                      {actionsNode}
+                    </Flex>
+                  </Flex>
+
+                  {isOwn && avatarNode}
                 </Flex>
               );
             })

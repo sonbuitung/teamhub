@@ -639,7 +639,7 @@ export function CalendarPage() {
       py="6"
       color="shell.fg"
       fontFamily="'Inter Variable', sans-serif"
-      minH="calc(100vh - 64px)"
+      minH="100dvh"
     >
       <Stack maxW="1440px" mx="auto" gap="5">
         <Flex

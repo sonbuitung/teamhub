@@ -35,6 +35,7 @@ describe("Workspace and project routing", () => {
     renderWithProviders(<AppRoutes />, "/projects/teamhub/calendar");
     await user.click(screen.getByRole("button", { name: "Mở điều hướng" }));
     const drawer = await screen.findByRole("dialog");
+    await waitFor(() => expect(drawer.contains(document.activeElement)).toBe(true));
     const trigger = within(drawer).getByRole("button", { name: "Chọn dự án" });
     trigger.focus();
     await user.keyboard("{ArrowDown}");

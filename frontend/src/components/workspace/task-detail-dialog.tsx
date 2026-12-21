@@ -1,4 +1,4 @@
-// Task detail dialog showing metadata, completion toggle, edit/delete actions, and live comments feed.
+// Task detail modal with clear 3-zone hierarchy: Header (badges + title), Body (metadata grid, description, comments), and Footer actions.
 import {
   Badge,
   Box,
@@ -9,6 +9,7 @@ import {
   HStack,
   Input,
   Portal,
+  SimpleGrid,
   Stack,
   Text,
   chakra,
@@ -16,13 +17,25 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { ShellIcon } from "@/components/layout/shell-primitives";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFooterProps,
+  modalHeaderProps,
+  modalInputProps,
+  modalOutlineButtonProps,
+  modalPrimaryButtonProps,
+  modalSectionLabelProps,
+} from "@/components/ui/app-modal";
 import { tasksApi } from "@/lib/api";
 import type { KanbanColumn, TaskItem } from "@/lib/api-types";
 
 const priorityMeta = {
-  high: { label: "Ưu tiên cao", bg: "#ef444426", color: "#f87171" },
-  medium: { label: "Trung bình", bg: "shell.amberBg", color: "shell.amberText" },
-  low: { label: "Thấp", bg: "#0ea5e926", color: "#38bdf8" },
+  high: { label: "Ưu tiên cao", bg: "#ef444426", color: "#f87171", border: "#ef44444d" },
+  medium: { label: "Trung bình", bg: "shell.amberBg", color: "shell.amberText", border: "shell.amberBorder" },
+  low: { label: "Thấp", bg: "#0ea5e926", color: "#38bdf8", border: "#0ea5e94d" },
 } as const;
 
 export function TaskDetailDialog({
@@ -73,6 +86,7 @@ export function TaskDetailDialog({
   const colTitle =
     columns.find((c) => c.position === task?.column)?.title ?? `Cột ${task?.column ?? 0}`;
   const pStyle = task ? priorityMeta[task.priority] : priorityMeta.medium;
+  const comments = commentsQuery.data ?? [];
 
   return (
     <Dialog.Root
@@ -84,31 +98,25 @@ export function TaskDetailDialog({
       size="lg"
     >
       <Portal>
-        <Dialog.Backdrop bg="#0b0f17cc" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            bg="shell.panel"
-            color="shell.fg"
-            borderWidth="1px"
-            borderColor="shell.border"
-            rounded="16px"
-            maxW="600px"
-            w="full"
-            overflow="hidden"
-            fontFamily="'Inter Variable', sans-serif"
-          >
+          <Dialog.Content {...modalContentProps} maxW="620px">
             {task && (
               <>
-                <Dialog.Header
-                  px="6"
-                  py="4"
-                  bg="shell.card"
-                  borderBottomWidth="1px"
-                  borderColor="shell.border"
-                >
-                  <Stack gap="2" pe="8">
+                {/* Zone 1: Header with status pills + crisp primary title */}
+                <Dialog.Header {...modalHeaderProps}>
+                  <Stack gap="2.5" pe="10">
                     <HStack gap="2" flexWrap="wrap">
-                      <Badge bg={pStyle.bg} color={pStyle.color} fontSize="10px">
+                      <Badge
+                        bg={pStyle.bg}
+                        color={pStyle.color}
+                        borderWidth="1px"
+                        borderColor={pStyle.border}
+                        px="2"
+                        py="0.5"
+                        rounded="6px"
+                        fontSize="10.5px"
+                      >
                         {pStyle.label}
                       </Badge>
                       <Badge
@@ -116,163 +124,196 @@ export function TaskDetailDialog({
                         color="shell.muted"
                         borderWidth="1px"
                         borderColor="shell.border"
-                        fontSize="10px"
+                        px="2"
+                        py="0.5"
+                        rounded="6px"
+                        fontSize="10.5px"
                       >
                         {colTitle}
                       </Badge>
                       {task.isCompleted && (
-                        <Badge bg="#10b98126" color="#34d399" fontSize="10px">
+                        <Badge
+                          bg="#10b98126"
+                          color="#34d399"
+                          borderWidth="1px"
+                          borderColor="#10b9814d"
+                          px="2"
+                          py="0.5"
+                          rounded="6px"
+                          fontSize="10.5px"
+                        >
                           Đã hoàn thành
                         </Badge>
                       )}
                     </HStack>
-                    <Dialog.Title fontSize="17px" fontWeight="700">
+                    <Dialog.Title
+                      fontSize="18px"
+                      fontWeight="700"
+                      lineHeight="1.35"
+                      letterSpacing="-0.015em"
+                    >
                       {task.title}
                     </Dialog.Title>
                   </Stack>
                 </Dialog.Header>
 
-                <Dialog.Body px="6" py="5" maxH="68vh" overflowY="auto">
+                {/* Zone 2: Structured Body */}
+                <Dialog.Body {...modalBodyProps}>
                   <Stack gap="5">
-                    <Box>
-                      <Text
-                        fontSize="11px"
-                        color="shell.subtle"
-                        textTransform="uppercase"
-                        fontWeight="600"
-                        mb="1.5"
-                      >
-                        Mô tả công việc
-                      </Text>
-                      <Text fontSize="13px" whiteSpace="pre-wrap" color="shell.fg">
-                        {task.description || "Chưa có mô tả chi tiết."}
-                      </Text>
-                    </Box>
-
-                    <Flex
+                    {/* Structured 3-column metadata card */}
+                    <SimpleGrid
+                      columns={{ base: 1, sm: 3 }}
                       gap="4"
-                      flexWrap="wrap"
-                      p="3.5"
+                      p="4"
                       rounded="12px"
-                      bg="shell.card"
+                      bg="#0e1422"
                       borderWidth="1px"
                       borderColor="shell.border"
-                      fontSize="12px"
                     >
-                      <Box>
-                        <Text color="shell.subtle" fontSize="10px" textTransform="uppercase">
-                          Người thực hiện
-                        </Text>
-                        <Text fontWeight="600" mt="0.5">
-                          {task.assignee}
-                        </Text>
-                      </Box>
-                      <Box>
-                        <Text color="shell.subtle" fontSize="10px" textTransform="uppercase">
-                          Hạn chót
-                        </Text>
-                        <Text fontFamily="mono" color="shell.amberText" mt="0.5">
-                          {task.deadline}
-                        </Text>
-                      </Box>
-                      {task.labels.length > 0 && (
-                        <Box>
-                          <Text color="shell.subtle" fontSize="10px" textTransform="uppercase">
-                            Nhãn
+                      <Stack gap="1.5" minW="0">
+                        <Text {...modalSectionLabelProps}>Người thực hiện</Text>
+                        <HStack gap="2" minW="0">
+                          <Flex
+                            boxSize="6"
+                            rounded="full"
+                            bg="shell.amberBg"
+                            color="shell.amber"
+                            align="center"
+                            justify="center"
+                            fontSize="10px"
+                            fontWeight="700"
+                            flexShrink="0"
+                          >
+                            {task.assignee.slice(0, 2).toUpperCase()}
+                          </Flex>
+                          <Text fontSize="13px" fontWeight="600" color="shell.fg" truncate>
+                            {task.assignee}
                           </Text>
-                          <HStack gap="1.5" mt="1" flexWrap="wrap">
+                        </HStack>
+                      </Stack>
+
+                      <Stack gap="1.5" minW="0">
+                        <Text {...modalSectionLabelProps}>Hạn chót</Text>
+                        <HStack gap="1.5" color="shell.amberText">
+                          <ShellIcon name="event" size={15} />
+                          <Text fontFamily="mono" fontSize="13px" fontWeight="600">
+                            {task.deadline}
+                          </Text>
+                        </HStack>
+                      </Stack>
+
+                      <Stack gap="1.5" minW="0">
+                        <Text {...modalSectionLabelProps}>Nhãn</Text>
+                        {task.labels.length > 0 ? (
+                          <HStack gap="1.5" flexWrap="wrap">
                             {task.labels.map((lbl) => (
                               <Badge
                                 key={lbl}
-                                bg="shell.panel"
+                                bg="shell.card"
                                 color="shell.fg"
                                 borderWidth="1px"
                                 borderColor="shell.border"
-                                fontSize="10px"
+                                rounded="6px"
+                                px="2"
+                                py="0.5"
+                                fontSize="10.5px"
                               >
                                 {lbl}
                               </Badge>
                             ))}
                           </HStack>
-                        </Box>
-                      )}
-                    </Flex>
+                        ) : (
+                          <Text fontSize="12px" color="shell.subtle">
+                            Không có nhãn
+                          </Text>
+                        )}
+                      </Stack>
+                    </SimpleGrid>
 
-                    <HStack gap="2" flexWrap="wrap">
-                      <Button
-                        size="sm"
-                        variant="outline"
+                    {/* Description section */}
+                    <Stack gap="2">
+                      <Text {...modalSectionLabelProps}>Mô tả công việc</Text>
+                      <Box
+                        p="3.5"
+                        rounded="12px"
                         bg="shell.card"
+                        borderWidth="1px"
                         borderColor="shell.border"
-                        color="shell.fg"
-                        gap="1.5"
-                        onClick={() => onToggleComplete(task)}
                       >
-                        <ShellIcon
-                          name={task.isCompleted ? "undo" : "check_circle"}
-                          size={16}
-                        />
-                        {task.isCompleted ? "Mở lại công việc" : "Đánh dấu hoàn thành"}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        bg="shell.card"
-                        borderColor="shell.border"
-                        color="shell.amberText"
-                        gap="1.5"
-                        onClick={() => onEdit(task)}
-                      >
-                        <ShellIcon name="edit" size={16} />
-                        Chỉnh sửa
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        color="shell.unread"
-                        gap="1.5"
-                        onClick={() => onDelete(task.id)}
-                      >
-                        <ShellIcon name="delete" size={16} />
-                        Xóa thẻ
-                      </Button>
-                    </HStack>
+                        <Text
+                          fontSize="13.5px"
+                          lineHeight="1.6"
+                          whiteSpace="pre-wrap"
+                          color={task.description ? "shell.fg" : "shell.subtle"}
+                        >
+                          {task.description || "Chưa có mô tả chi tiết."}
+                        </Text>
+                      </Box>
+                    </Stack>
 
+                    {/* Comments section */}
                     <Stack
                       gap="3"
                       pt="4"
                       borderTopWidth="1px"
                       borderColor="shell.border"
                     >
-                      <Text fontSize="12px" fontWeight="700" color="shell.fg">
-                        Bình luận ({commentsQuery.data?.length ?? 0})
-                      </Text>
+                      <Flex align="center" justify="space-between">
+                        <Text {...modalSectionLabelProps}>
+                          Bình luận ({comments.length})
+                        </Text>
+                      </Flex>
 
                       <Stack gap="2.5">
-                        {(commentsQuery.data ?? []).map((comment) => (
+                        {comments.map((comment) => (
                           <Box
                             key={comment.id}
-                            p="3"
+                            p="3.5"
                             rounded="12px"
                             bg="shell.card"
                             borderWidth="1px"
                             borderColor="shell.border"
                           >
-                            <Flex justify="space-between" align="baseline" mb="1">
-                              <Text fontSize="12px" fontWeight="700" color="shell.amberText">
-                                {comment.author_name}
-                              </Text>
-                              <Text fontSize="10px" fontFamily="mono" color="shell.subtle">
+                            <Flex justify="space-between" align="center" gap="2" mb="1.5">
+                              <HStack gap="2" minW="0">
+                                <Flex
+                                  boxSize="5"
+                                  rounded="full"
+                                  bg="shell.amberBg"
+                                  color="shell.amber"
+                                  align="center"
+                                  justify="center"
+                                  fontSize="9px"
+                                  fontWeight="700"
+                                  flexShrink="0"
+                                >
+                                  {comment.author_name.slice(0, 2).toUpperCase()}
+                                </Flex>
+                                <Text
+                                  fontSize="12.5px"
+                                  fontWeight="700"
+                                  color="shell.amberText"
+                                  truncate
+                                >
+                                  {comment.author_name}
+                                </Text>
+                              </HStack>
+                              <Text
+                                fontSize="10.5px"
+                                fontFamily="mono"
+                                color="shell.subtle"
+                                flexShrink="0"
+                              >
                                 {comment.created_at.slice(0, 16).replace("T", " ")}
                               </Text>
                             </Flex>
-                            <Text fontSize="13px" whiteSpace="pre-wrap">
+                            <Text fontSize="13px" lineHeight="1.55" whiteSpace="pre-wrap">
                               {comment.content}
                             </Text>
                           </Box>
                         ))}
-                        {(commentsQuery.data?.length ?? 0) === 0 && (
-                          <Text fontSize="12px" color="shell.muted">
+                        {comments.length === 0 && (
+                          <Text fontSize="12.5px" color="shell.subtle" py="1">
                             Chưa có bình luận nào. Hãy bắt đầu thảo luận bên dưới.
                           </Text>
                         )}
@@ -282,20 +323,16 @@ export function TaskDetailDialog({
                         <HStack gap="2">
                           <Input
                             {...commentForm.register("content")}
+                            {...modalInputProps}
                             aria-label="Nội dung bình luận"
                             placeholder="Viết bình luận trao đổi về công việc..."
-                            bg="shell.card"
-                            borderColor="shell.border"
-                            color="shell.fg"
-                            rounded="10px"
-                            fontSize="13px"
+                            h="38px"
                           />
                           <Button
                             type="submit"
-                            bg="shell.amber"
-                            color="shell.canvas"
-                            fontWeight="700"
-                            rounded="10px"
+                            {...modalPrimaryButtonProps}
+                            h="38px"
+                            px="4"
                             disabled={addCommentMutation.isPending}
                           >
                             Gửi
@@ -306,8 +343,61 @@ export function TaskDetailDialog({
                   </Stack>
                 </Dialog.Body>
 
-                <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-                  <CloseButton aria-label="Đóng chi tiết" />
+                {/* Zone 3: Dedicated Footer Action Bar (destructive left, primary actions right) */}
+                <Dialog.Footer
+                  {...modalFooterProps}
+                  justifyContent="space-between"
+                  flexWrap="wrap"
+                >
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    color="shell.unread"
+                    rounded="10px"
+                    gap="1.5"
+                    _hover={{ bg: "#ef44441f", color: "#fca5a5" }}
+                    _focusVisible={{
+                      outline: "2px solid",
+                      outlineColor: "shell.unread",
+                      outlineOffset: "2px",
+                      bg: "#ef44441f",
+                    }}
+                    onClick={() => onDelete(task.id)}
+                  >
+                    <ShellIcon name="delete" size={16} />
+                    Xóa thẻ
+                  </Button>
+
+                  <HStack gap="2" flexWrap="wrap">
+                    <Button
+                      size="sm"
+                      {...modalOutlineButtonProps}
+                      color="shell.amberText"
+                      gap="1.5"
+                      onClick={() => onEdit(task)}
+                    >
+                      <ShellIcon name="edit" size={16} />
+                      Chỉnh sửa
+                    </Button>
+                    <Button
+                      size="sm"
+                      {...(task.isCompleted
+                        ? modalOutlineButtonProps
+                        : modalPrimaryButtonProps)}
+                      gap="1.5"
+                      onClick={() => onToggleComplete(task)}
+                    >
+                      <ShellIcon
+                        name={task.isCompleted ? "undo" : "check_circle"}
+                        size={16}
+                      />
+                      {task.isCompleted ? "Mở lại công việc" : "Đánh dấu hoàn thành"}
+                    </Button>
+                  </HStack>
+                </Dialog.Footer>
+
+                <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+                  <CloseButton {...modalCloseButtonProps} aria-label="Đóng chi tiết" />
                 </Dialog.CloseTrigger>
               </>
             )}

@@ -175,6 +175,23 @@ class CreateKanbanColumnRequest:
 
 
 @dataclass
+class ReorderKanbanColumnsRequest:
+    """Dữ liệu yêu cầu đổi thứ tự các cột trạng thái trên bảng Kanban."""
+
+    column_ids: list[str]
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "ReorderKanbanColumnsRequest":
+        raw_ids = data.get("column_ids") if "column_ids" in data else data.get("columnIds")
+        if not isinstance(raw_ids, list) or not raw_ids:
+            raise ValidationError("Vui lòng cung cấp danh sách thứ tự cột Kanban hợp lệ.")
+        normalized = [str(cid).strip() for cid in raw_ids if str(cid).strip()]
+        if len(normalized) != len(raw_ids) or len(set(normalized)) != len(normalized):
+            raise ValidationError("Danh sách mã cột Kanban không hợp lệ hoặc bị trùng lặp.")
+        return cls(column_ids=normalized)
+
+
+@dataclass
 class CreateTaskCommentRequest:
     """Dữ liệu yêu cầu thêm bình luận mới vào một công việc."""
 

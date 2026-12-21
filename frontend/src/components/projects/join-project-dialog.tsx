@@ -1,11 +1,10 @@
-// RHF + Zod modal allowing users to join a project by invitation code.
+// RHF + Zod modal allowing users to join a project by invitation code with shared 3-zone hierarchy.
 import {
   Box,
   Button,
   CloseButton,
   Dialog,
   Field,
-  HStack,
   Input,
   Portal,
   Stack,
@@ -18,7 +17,18 @@ import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { useI18n } from "@/app/i18n-context";
 import { useWorkspace } from "@/app/workspace-context";
-import { catalogButton, catalogPanel, catalogPrimary } from "./catalog-styles";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFieldLabelProps,
+  modalFooterProps,
+  modalGhostButtonProps,
+  modalHeaderProps,
+  modalInputProps,
+  modalPrimaryButtonProps,
+} from "@/components/ui/app-modal";
 
 const joinSchema = z.object({
   inviteCode: z.string().trim().min(3, "Nhập mã mời dự án hợp lệ"),
@@ -80,61 +90,63 @@ export function JoinProjectDialog({
       placement="center"
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            {...catalogPanel}
-            color="shell.fg"
-            maxW="420px"
-            w="full"
-            p="5"
-            fontFamily="'Inter Variable', sans-serif"
-          >
-            <Dialog.Header p="0" mb="4">
-              <Dialog.Title fontSize="16px" fontWeight="700">
-                {t("app.joinInvite")}
-              </Dialog.Title>
-            </Dialog.Header>
+          <Dialog.Content {...modalContentProps} maxW="440px">
             <chakra.form onSubmit={submit} noValidate>
-              <Stack gap="4">
-                <Text fontSize="12px" color="shell.muted">
-                  Nhập mã mời do trưởng nhóm cung cấp (ví dụ:{" "}
-                  <Box as="code" color="shell.amberText">
-                    INV-TEAMHUB-EC
-                  </Box>
-                  ).
-                </Text>
-                {errorText && (
-                  <Text role="alert" fontSize="12px" color="shell.unread">
-                    {errorText}
+              <Dialog.Header {...modalHeaderProps}>
+                <Dialog.Title fontSize="16px" fontWeight="700" pe="8">
+                  {t("app.joinInvite")}
+                </Dialog.Title>
+              </Dialog.Header>
+
+              <Dialog.Body {...modalBodyProps}>
+                <Stack gap="4">
+                  <Text fontSize="12.5px" color="shell.muted" lineHeight="1.55">
+                    Nhập mã mời do trưởng nhóm cung cấp (ví dụ:{" "}
+                    <Box as="code" color="shell.amberText" fontFamily="mono">
+                      INV-TEAMHUB-EC
+                    </Box>
+                    ).
                   </Text>
-                )}
-                <Field.Root invalid={Boolean(errors.inviteCode)}>
-                  <Field.Label fontSize="12px">Mã mời</Field.Label>
-                  <Input
-                    {...register("inviteCode")}
-                    placeholder="INV-TEAMHUB-EC"
-                    bg="shell.card"
-                    borderColor="shell.border"
-                    color="shell.fg"
-                    rounded="12px"
-                    h="40px"
-                    fontFamily="mono"
-                  />
-                  <Field.ErrorText>{errors.inviteCode?.message}</Field.ErrorText>
-                </Field.Root>
-                <HStack justify="end" gap="2">
-                  <Button {...catalogButton} onClick={onClose}>
-                    {t("common.cancel")}
-                  </Button>
-                  <Button type="submit" {...catalogPrimary} disabled={submitting}>
-                    Tham gia ngay
-                  </Button>
-                </HStack>
-              </Stack>
+                  {errorText && (
+                    <Text role="alert" fontSize="12px" color="shell.unread">
+                      {errorText}
+                    </Text>
+                  )}
+                  <Field.Root invalid={Boolean(errors.inviteCode)}>
+                    <Field.Label {...modalFieldLabelProps}>Mã mời</Field.Label>
+                    <Input
+                      {...register("inviteCode")}
+                      {...modalInputProps}
+                      placeholder="INV-TEAMHUB-EC"
+                      h="40px"
+                      fontFamily="mono"
+                    />
+                    <Field.ErrorText>{errors.inviteCode?.message}</Field.ErrorText>
+                  </Field.Root>
+                </Stack>
+              </Dialog.Body>
+
+              <Dialog.Footer {...modalFooterProps} justifyContent="flex-end">
+                <Button type="button" {...modalGhostButtonProps} onClick={onClose}>
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  {...modalPrimaryButtonProps}
+                  disabled={submitting}
+                >
+                  Tham gia ngay
+                </Button>
+              </Dialog.Footer>
             </chakra.form>
-            <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-              <CloseButton aria-label={t("common.close")} />
+
+            <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+              <CloseButton
+                {...modalCloseButtonProps}
+                aria-label={t("common.close")}
+              />
             </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>

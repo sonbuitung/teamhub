@@ -1,8 +1,9 @@
-// Stitch navigation shared by desktop sidebar, tablet rail and mobile drawer with live actions.
+// Stitch navigation shared by desktop sidebar, tablet rail and mobile drawer with user notifications & account controls.
 import { useAuth } from "@/app/auth-context";
 import { useI18n } from "@/app/i18n-context";
 import { useWorkspace } from "@/app/workspace-context";
 import {
+  Badge,
   Box,
   Button,
   CloseButton,
@@ -12,6 +13,7 @@ import {
   Menu,
   Portal,
   Stack,
+  Switch,
   Text,
 } from "@chakra-ui/react";
 import { useState } from "react";
@@ -24,7 +26,18 @@ import {
 } from "react-router-dom";
 import { navigation } from "@/app/navigation";
 import { MembersDialog } from "@/components/projects/members-dialog";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFooterProps,
+  modalHeaderProps,
+  modalPrimaryButtonProps,
+} from "@/components/ui/app-modal";
 import { Tooltip } from "@/components/ui/tooltip";
+import { NotificationsPopover } from "./notifications-popover";
+import { ProfileDialog } from "./profile-dialog";
 import { ShellIcon } from "./shell-primitives";
 
 const projectIcons = ["view_kanban", "chat", "calendar_month", "insights"];
@@ -41,12 +54,13 @@ export function Sidebar({
 }) {
   const { projects, workspace, catalogFilter, setCatalogFilter } = useWorkspace();
   const { user, logout } = useAuth();
-  const { t } = useI18n();
+  const { lang, setLang, t } = useI18n();
   const { projectId } = useParams();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const [membersOpen, setMembersOpen] = useState(false);
   const [workspaceSettingsOpen, setWorkspaceSettingsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const project = projects.find((item) => item.id === projectId);
   const hub = !project;
@@ -59,6 +73,9 @@ export function Sidebar({
     navigation.find((item) => pathname.endsWith(`/${item.path}`))?.path ??
     "board";
   const radius = hub ? "12px" : "8px";
+  const displayName = user?.full_name ?? "Hoàng Long";
+  const initials = user?.initials ?? "HL";
+
   const row = {
     w: "full",
     h: hub ? "48px" : "44px",
@@ -72,7 +89,16 @@ export function Sidebar({
     lineHeight: "16px",
     fontWeight: "500",
     color: "shell.muted",
-    _hover: { bg: "shell.card", color: "shell.fg" },
+    transition: "background-color 140ms ease, color 140ms ease, border-color 140ms ease",
+    _hover: { bg: "#1c2638", color: "shell.fg" },
+    _active: { bg: "#222f45", color: "shell.fg" },
+    _focusVisible: {
+      bg: "#1c2638",
+      color: "shell.fg",
+      outline: "2px solid",
+      outlineColor: "shell.amber",
+      outlineOffset: "2px",
+    },
   } as const;
 
   const favoriteCount = projects.filter((p) => p.favorite && !p.archived).length;
@@ -107,6 +133,11 @@ export function Sidebar({
     return fallbackLabel;
   };
 
+  async function handleLogout() {
+    await logout();
+    navigate("/login", { replace: true });
+  }
+
   return (
     <>
       <Flex
@@ -129,6 +160,7 @@ export function Sidebar({
           <HStack
             h="64px"
             px={showDetails ? "5" : "3"}
+            justify={showDetails ? "flex-start" : "center"}
             gap="3"
             borderBottomWidth="1px"
             borderColor="shell.border"
@@ -177,117 +209,117 @@ export function Sidebar({
             </Tooltip>
           </HStack>
 
-          <Box
-            p={hub ? "4" : "3"}
-            borderBottomWidth={hub ? "1px" : "0"}
-            borderColor="shell.border"
-          >
-            <Menu.Root
-              onSelect={({ value }) => {
-                if (value === "all-projects") {
-                  setCatalogFilter("all");
-                  navigate("/projects");
-                } else {
-                  navigate(
-                    `/projects/${value}/${section}${section === "board" ? search : ""}`,
-                  );
-                }
-                onNavigate?.();
-              }}
-            >
-              <Menu.Trigger asChild>
-                <Button
-                  aria-label="Chọn dự án"
-                  w="full"
-                  h="48px"
-                  minH="48px"
-                  p={hub ? "2.5" : "2"}
-                  bg="shell.card"
-                  color="shell.fg"
-                  borderWidth="1px"
-                  borderColor="shell.border"
-                  rounded={radius}
-                  gap="2"
-                  justifyContent="space-between"
-                  _hover={{ borderColor: "shell.amberBorder" }}
-                >
-                  <Flex
-                    w={hub ? "32px" : "28px"}
-                    h={hub ? "32px" : "28px"}
-                    rounded="lg"
-                    bg={hub ? "shell.amber" : "shell.amberBg"}
-                    bgImage={
-                      hub
-                        ? "linear-gradient(to bottom right, #f59e0b, #d97706)"
-                        : undefined
-                    }
-                    color={hub ? "shell.canvas" : "shell.amber"}
-                    align="center"
-                    justify="center"
-                    fontSize="12px"
-                    fontWeight="700"
-                    flexShrink="0"
-                  >
-                    {hub ? "KT" : project.code}
-                  </Flex>
-                  <Stack
-                    display={detailDisplay}
-                    gap="0"
-                    minW="0"
-                    flex="1"
-                    textAlign="left"
-                  >
-                    <Text
-                      fontSize={hub ? "12px" : "13px"}
-                      fontWeight="600"
-                      lineHeight="16px"
-                      truncate
-                    >
-                      {hub ? workspace.name : project.name}
-                    </Text>
-                    <Text fontSize="11px" lineHeight="14px" color="shell.muted">
-                      {hub
-                        ? "Không gian tổ chức"
-                        : `${project.memberCount} thành viên`}
-                    </Text>
-                  </Stack>
-                  <Box display={detailDisplay} color="shell.muted">
-                    <ShellIcon
-                      name={hub ? "swap_vert" : "unfold_more"}
-                      size={18}
-                    />
-                  </Box>
-                </Button>
-              </Menu.Trigger>
-              <Portal>
-                <Menu.Positioner>
-                  <Menu.Content
-                    minW="240px"
+          {/* Project switcher appears only after a specific project has been selected */}
+          {!hub && project && (
+            <Box p="3">
+              <Menu.Root
+                onSelect={({ value }) => {
+                  if (value === "all-projects") {
+                    setCatalogFilter("all");
+                    navigate("/projects");
+                  } else {
+                    navigate(
+                      `/projects/${value}/${section}${section === "board" ? search : ""}`,
+                    );
+                  }
+                  onNavigate?.();
+                }}
+              >
+                <Menu.Trigger asChild>
+                  <Button
+                    aria-label="Chọn dự án"
+                    w="full"
+                    h="48px"
+                    minH="48px"
+                    p="2"
                     bg="shell.card"
                     color="shell.fg"
+                    borderWidth="1px"
                     borderColor="shell.border"
-                    fontFamily="'Inter Variable', sans-serif"
+                    rounded={radius}
+                    gap="2"
+                    justifyContent={showDetails ? "space-between" : "center"}
+                    _hover={{ bg: "#1c2638", borderColor: "shell.amberBorder" }}
+                    _expanded={{
+                      bg: "#1c2638",
+                      color: "shell.fg",
+                      borderColor: "shell.amberBorder",
+                    }}
+                    _focusVisible={{
+                      bg: "#1c2638",
+                      outline: "2px solid",
+                      outlineColor: "shell.amber",
+                      outlineOffset: "2px",
+                    }}
                   >
-                    <Menu.Item value="all-projects">
-                      <ShellIcon name="folder_managed" size={16} />
-                      Tất cả dự án
-                    </Menu.Item>
-                    <Menu.Separator />
-                    {projects.map((item) => (
-                      <Menu.Item key={item.id} value={item.id}>
-                        {item.name}
-                        {item.id === projectId && (
-                          <Menu.ItemText textAlign="right" color="accent.fg">
-                            Đang chọn
-                          </Menu.ItemText>
-                        )}
+                    <Flex
+                      w="28px"
+                      h="28px"
+                      rounded="lg"
+                      bg="shell.amberBg"
+                      color="shell.amber"
+                      align="center"
+                      justify="center"
+                      fontSize="12px"
+                      fontWeight="700"
+                      flexShrink="0"
+                    >
+                      {project.code}
+                    </Flex>
+                    <Stack
+                      display={detailDisplay}
+                      gap="0"
+                      minW="0"
+                      flex="1"
+                      textAlign="left"
+                    >
+                      <Text
+                        fontSize="13px"
+                        fontWeight="600"
+                        lineHeight="16px"
+                        truncate
+                      >
+                        {project.name}
+                      </Text>
+                      <Text fontSize="11px" lineHeight="14px" color="shell.muted">
+                        {project.memberCount} thành viên
+                      </Text>
+                    </Stack>
+                    <Box display={detailDisplay} color="shell.muted">
+                      <ShellIcon name="unfold_more" size={18} />
+                    </Box>
+                  </Button>
+                </Menu.Trigger>
+                <Portal>
+                  <Menu.Positioner>
+                    <Menu.Content
+                      minW="240px"
+                      bg="shell.card"
+                      color="shell.fg"
+                      borderColor="shell.border"
+                      fontFamily="'Inter Variable', sans-serif"
+                    >
+                      <Menu.Item value="all-projects">
+                        <ShellIcon name="folder_managed" size={16} />
+                        Tất cả dự án
                       </Menu.Item>
-                    ))}
-                  </Menu.Content>
-                </Menu.Positioner>
-              </Portal>
-            </Menu.Root>
-          </Box>
+                      <Menu.Separator />
+                      {projects.map((item) => (
+                        <Menu.Item key={item.id} value={item.id}>
+                          {item.name}
+                          {item.id === projectId && (
+                            <Menu.ItemText textAlign="right" color="accent.fg">
+                              Đang chọn
+                            </Menu.ItemText>
+                          )}
+                        </Menu.Item>
+                      ))}
+                    </Menu.Content>
+                  </Menu.Positioner>
+                </Portal>
+              </Menu.Root>
+            </Box>
+          )}
 
           <Box px="3" pt={hub ? "3" : "0"}>
             {heading(hub ? "Tầng Quản Trị Hệ Thống" : "Điều hướng chính")}
@@ -303,21 +335,34 @@ export function Sidebar({
                     ...item,
                     to: `/projects/${project.id}/${item.path}`,
                   }))
-              ).map((item, index) => (
-                <Tooltip key={item.path} label={item.label}>
+              ).map((item, index) => {
+                const displayLabel = hub
+                  ? t("app.projects")
+                  : navLabelByPath(item.path, item.label);
+                return (
+                <Tooltip
+                  key={item.path}
+                  label={displayLabel}
+                  disabled={showDetails}
+                >
                   <Button
                     asChild
                     variant="ghost"
                     {...row}
                     minH={hub ? "50px" : "44px"}
                     _focusVisible={{
-                      bg: "shell.card",
+                      bg: "#1c2638",
                       color: "shell.fg",
                       outline: "2px solid",
-                      outlineColor: "shell.amberText",
-                      outlineOffset: "3px",
+                      outlineColor: "shell.amber",
+                      outlineOffset: "2px",
                     }}
                     css={{
+                      "&:hover": {
+                        background: "#1c2638",
+                        color: "var(--chakra-colors-shell-fg)",
+                        borderColor: "var(--chakra-colors-shell-border)",
+                      },
                       "&[aria-current=page]": {
                         bg: hub && catalogFilter !== "all" ? "transparent" : activeBg,
                         color: hub && catalogFilter !== "all" ? "shell.muted" : activeColor,
@@ -328,6 +373,22 @@ export function Sidebar({
                             : "shell.amberBorder",
                         fontWeight: "600",
                         boxShadow: "0 1px 2px #0000000d",
+                      },
+                      "&[aria-current=page]:hover": {
+                        bg:
+                          hub && catalogFilter !== "all"
+                            ? "#1c2638"
+                            : hub
+                              ? "#f59e0b38"
+                              : "shell.amberHover",
+                        color:
+                          hub && catalogFilter !== "all"
+                            ? "shell.fg"
+                            : activeColor,
+                        borderColor:
+                          hub && catalogFilter !== "all"
+                            ? "shell.border"
+                            : "shell.amber",
                       },
                     }}
                     borderWidth="1px"
@@ -346,9 +407,7 @@ export function Sidebar({
                         name={hub ? "folder_managed" : projectIcons[index]}
                         size={20}
                       />
-                      {label(
-                        hub ? t("app.projects") : navLabelByPath(item.path, item.label),
-                      )}
+                      {label(displayLabel)}
                       {(hub || index === 0) && (
                         <Box
                           display={detailDisplay}
@@ -392,7 +451,8 @@ export function Sidebar({
                     </NavLink>
                   </Button>
                 </Tooltip>
-              ))}
+                );
+              })}
 
               {hub && (
                 <>
@@ -483,9 +543,10 @@ export function Sidebar({
           )}
         </Box>
 
+        {/* Project / workspace action buttons group (no help '?' button) */}
         <Stack
           p={hub ? "4" : "3"}
-          gap="3"
+          gap="2"
           borderTopWidth="1px"
           borderColor="shell.border"
           flexShrink="0"
@@ -494,7 +555,7 @@ export function Sidebar({
             variant="outline"
             w="full"
             h="auto"
-            minH={!hub ? "42px" : undefined}
+            minH={!hub ? "40px" : "38px"}
             py="2"
             px="3"
             gap="2"
@@ -504,6 +565,7 @@ export function Sidebar({
             borderColor="shell.border"
             fontSize={hub ? "12px" : "13px"}
             fontWeight="600"
+            justifyContent="center"
             aria-label={hub ? "Mời thành viên tổ chức" : "Mời thành viên"}
             onClick={() => setMembersOpen(true)}
           >
@@ -514,99 +576,211 @@ export function Sidebar({
               {hub ? "Mời thành viên tổ chức" : "Mời thành viên"}
             </Text>
           </Button>
-          <Flex
-            direction={showDetails ? "row" : "column"}
-            gap={showDetails ? "0" : "2"}
-            justify="space-between"
-            align="center"
-            pt="1"
-            minH={!hub && showDetails ? "40px" : undefined}
-            color="shell.muted"
-          >
-            {hub ? (
-              <HStack gap="2.5" minW="0">
-                <Flex
-                  boxSize="8"
-                  rounded="full"
-                  bg="shell.amberBg"
-                  color="shell.amber"
-                  align="center"
-                  justify="center"
-                  fontSize="11px"
-                  fontWeight="700"
-                  flexShrink="0"
-                >
-                  {user?.initials ?? "HL"}
-                </Flex>
-                <Stack display={detailDisplay} gap="0" minW="0">
-                  <Text fontSize="12px" fontWeight="600" color="shell.fg" truncate>
-                    {user?.full_name ?? "Hoàng Long"}
-                  </Text>
-                  <Text fontSize="10px" textTransform="capitalize">
-                    {user?.system_role ?? "Admin"}
-                  </Text>
-                </Stack>
-              </HStack>
-            ) : (
+          {!hub && (
+            <Button
+              aria-label="Cài đặt không gian"
+              variant="ghost"
+              {...row}
+              h="38px"
+              minH="38px"
+              onClick={() => setMembersOpen(true)}
+            >
+              <ShellIcon name="settings" size={18} />
+              {label("Cài đặt không gian")}
+            </Button>
+          )}
+        </Stack>
+
+        {/* User settings group: notifications bell and account menu with VI/EN language switch */}
+        <Flex
+          direction={showDetails ? "row" : "column"}
+          align="center"
+          justify={showDetails ? "space-between" : "center"}
+          gap="2"
+          px={hub ? "4" : "3"}
+          py="3"
+          borderTopWidth="1px"
+          borderColor="shell.border"
+          flexShrink="0"
+          aria-label="Cài đặt người dùng"
+        >
+          <NotificationsPopover radius={radius} />
+
+          <Menu.Root positioning={{ placement: "top-start" }}>
+            <Menu.Trigger asChild>
               <Button
-                aria-label="Cài đặt không gian"
+                aria-label={`Tài khoản ${displayName}`}
                 variant="ghost"
-                {...row}
-                w="auto"
-                minH="0"
-                p="0"
-                gap="2"
-                onClick={() => setMembersOpen(true)}
+                flex={showDetails ? "1" : undefined}
+                minW="0"
+                h="40px"
+                px={showDetails ? "2" : "1"}
+                gap="2.5"
+                rounded={showDetails ? radius : "full"}
+                justifyContent={showDetails ? "space-between" : "center"}
+                color="shell.fg"
+                borderWidth="1px"
+                borderColor="transparent"
+                _hover={{ bg: "#1c2638", color: "shell.fg" }}
+                _active={{ bg: "#222f45", color: "shell.fg" }}
+                _expanded={{
+                  bg: "#1c2638",
+                  color: "shell.fg",
+                  borderColor: "shell.amberBorder",
+                }}
+                _focusVisible={{
+                  bg: "#1c2638",
+                  color: "shell.fg",
+                  outline: "2px solid",
+                  outlineColor: "shell.amber",
+                  outlineOffset: "2px",
+                }}
               >
-                <ShellIcon name="settings" size={18} />
-                <Text display={detailDisplay}>Cài đặt không gian</Text>
+                <HStack gap="2.5" minW="0">
+                  <Flex
+                    position="relative"
+                    boxSize="8"
+                    rounded="full"
+                    bg="shell.amberBg"
+                    color="shell.amber"
+                    align="center"
+                    justify="center"
+                    fontSize="12px"
+                    fontWeight="700"
+                    flexShrink="0"
+                  >
+                    {initials}
+                    <Box
+                      position="absolute"
+                      bottom="0"
+                      right="0"
+                      boxSize="2.5"
+                      bg="shell.online"
+                      rounded="full"
+                      borderWidth="2px"
+                      borderColor="shell.panel"
+                    />
+                  </Flex>
+                  <Stack
+                    display={detailDisplay}
+                    gap="0"
+                    minW="0"
+                    textAlign="left"
+                  >
+                    <Text fontSize="12px" fontWeight="600" color="shell.fg" truncate>
+                      {displayName}
+                    </Text>
+                    <Text
+                      fontSize="10px"
+                      color="shell.muted"
+                      textTransform="capitalize"
+                      truncate
+                    >
+                      {user?.system_role ?? "member"}
+                    </Text>
+                  </Stack>
+                </HStack>
+                <Box display={detailDisplay} color="shell.muted" flexShrink="0">
+                  <ShellIcon name="expand_more" size={16} />
+                </Box>
               </Button>
-            )}
-            <Menu.Root>
-              <Menu.Trigger asChild>
-                <Button
-                  variant="ghost"
-                  aria-label={hub ? "Cài đặt tài khoản" : "Trợ giúp"}
-                  minW="0"
-                  h="7"
-                  p="1"
-                  color="shell.muted"
+            </Menu.Trigger>
+            <Portal>
+              <Menu.Positioner>
+                <Menu.Content
+                  minW="240px"
+                  bg="shell.panel"
+                  color="shell.fg"
+                  borderColor="shell.border"
+                  fontFamily="'Inter Variable', sans-serif"
                 >
-                  <ShellIcon name={hub ? "settings" : "help"} size={18} />
-                </Button>
-              </Menu.Trigger>
-              <Portal>
-                <Menu.Positioner>
-                  <Menu.Content>
-                    <Menu.Item value="projects" asChild>
-                      <Link to="/projects" onClick={onNavigate}>
-                        Về danh mục dự án
+                  <Box px="3" py="2" borderBottomWidth="1px" borderColor="shell.border">
+                    <Text fontSize="13px" fontWeight="700" truncate>
+                      {displayName}
+                    </Text>
+                    <Text fontSize="11px" color="shell.muted" truncate>
+                      {user?.email}
+                    </Text>
+                    <Badge mt="1" bg="shell.amberBg" color="shell.amber" fontSize="9px">
+                      {user?.system_role ?? "member"}
+                    </Badge>
+                  </Box>
+                  <Menu.Item value="profile" onClick={() => setProfileOpen(true)}>
+                    <ShellIcon name="person" size={16} />
+                    {t("app.profile")}
+                  </Menu.Item>
+                  <Flex
+                    align="center"
+                    justify="space-between"
+                    gap="3"
+                    px="2.5"
+                    py="2"
+                    fontSize="13px"
+                  >
+                    <HStack gap="2" color="shell.fg">
+                      <ShellIcon name="translate" size={16} />
+                      <Text>{t("app.language")}</Text>
+                    </HStack>
+                    <HStack gap="1.5">
+                      <Text
+                        fontSize="11px"
+                        fontFamily="mono"
+                        fontWeight={lang === "vi" ? "700" : "500"}
+                        color={lang === "vi" ? "shell.amber" : "shell.muted"}
+                      >
+                        VI
+                      </Text>
+                      <Switch.Root
+                        size="sm"
+                        checked={lang === "en"}
+                        onCheckedChange={({ checked }) =>
+                          setLang(checked ? "en" : "vi")
+                        }
+                        colorPalette="orange"
+                      >
+                        <Switch.HiddenInput
+                          role="switch"
+                          aria-label="Chuyển ngôn ngữ Anh-Việt"
+                        />
+                        <Switch.Control _checked={{ bg: "shell.amber" }}>
+                          <Switch.Thumb />
+                        </Switch.Control>
+                      </Switch.Root>
+                      <Text
+                        fontSize="11px"
+                        fontFamily="mono"
+                        fontWeight={lang === "en" ? "700" : "500"}
+                        color={lang === "en" ? "shell.amber" : "shell.muted"}
+                      >
+                        EN
+                      </Text>
+                    </HStack>
+                  </Flex>
+                  {import.meta.env.DEV && (
+                    <Menu.Item value="design" asChild>
+                      <Link to="/dev/design-system" onClick={onNavigate}>
+                        <ShellIcon name="palette" size={16} />
+                        Design system
                       </Link>
                     </Menu.Item>
-                    {import.meta.env.DEV && (
-                      <Menu.Item value="design" asChild>
-                        <Link to="/dev/design-system" onClick={onNavigate}>
-                          Design system
-                        </Link>
-                      </Menu.Item>
-                    )}
-                    <Menu.Separator />
-                    <Menu.Item
-                      value="logout"
-                      color="shell.unread"
-                      onClick={() => {
-                        void logout().then(() => navigate("/login", { replace: true }));
-                      }}
-                    >
-                      {t("app.logout")}
-                    </Menu.Item>
-                  </Menu.Content>
-                </Menu.Positioner>
-              </Portal>
-            </Menu.Root>
-          </Flex>
-        </Stack>
+                  )}
+                  <Menu.Separator />
+                  <Menu.Item
+                    value="logout"
+                    color="shell.unread"
+                    onClick={() => void handleLogout()}
+                  >
+                    <ShellIcon name="logout" size={16} />
+                    {t("app.logout")}
+                  </Menu.Item>
+                </Menu.Content>
+              </Menu.Positioner>
+            </Portal>
+          </Menu.Root>
+        </Flex>
       </Flex>
+
+      <ProfileDialog open={profileOpen} onClose={() => setProfileOpen(false)} />
 
       <MembersDialog
         open={membersOpen}
@@ -620,43 +794,52 @@ export function Sidebar({
         placement="center"
       >
         <Portal>
-          <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+          <Dialog.Backdrop {...modalBackdropProps} />
           <Dialog.Positioner p="4">
-            <Dialog.Content
-              bg="shell.panel"
-              color="shell.fg"
-              borderWidth="1px"
-              borderColor="shell.border"
-              rounded="16px"
-              maxW="440px"
-              p="5"
-            >
-              <Dialog.Header p="0" mb="3">
-                <Dialog.Title fontSize="16px" fontWeight="700">
+            <Dialog.Content {...modalContentProps} maxW="440px">
+              <Dialog.Header {...modalHeaderProps}>
+                <Dialog.Title fontSize="16px" fontWeight="700" pe="8">
                   Cài đặt Workspace
                 </Dialog.Title>
               </Dialog.Header>
-              <Stack gap="2.5" fontSize="13px">
-                <Text>
-                  <Box as="strong">Tên Workspace:</Box> {workspace.name}
-                </Text>
-                <Text>
-                  <Box as="strong">Mã tổ chức:</Box> {workspace.id}
-                </Text>
-                <Text>
-                  <Box as="strong">Tổng thành viên:</Box> {workspace.memberCount}
-                </Text>
-                <Text>
-                  <Box as="strong">Tổng số dự án:</Box> {projects.length}
-                </Text>
-              </Stack>
-              <Dialog.Footer px="0" pb="0" pt="4">
-                <Button bg="shell.amber" color="shell.canvas" onClick={() => setWorkspaceSettingsOpen(false)}>
+              <Dialog.Body {...modalBodyProps}>
+                <Stack gap="2.5" fontSize="13px">
+                  <Text>
+                    <Box as="strong" color="shell.muted">
+                      Tên Workspace:
+                    </Box>{" "}
+                    {workspace.name}
+                  </Text>
+                  <Text>
+                    <Box as="strong" color="shell.muted">
+                      Mã tổ chức:
+                    </Box>{" "}
+                    {workspace.id}
+                  </Text>
+                  <Text>
+                    <Box as="strong" color="shell.muted">
+                      Tổng thành viên:
+                    </Box>{" "}
+                    {workspace.memberCount}
+                  </Text>
+                  <Text>
+                    <Box as="strong" color="shell.muted">
+                      Tổng số dự án:
+                    </Box>{" "}
+                    {projects.length}
+                  </Text>
+                </Stack>
+              </Dialog.Body>
+              <Dialog.Footer {...modalFooterProps} justifyContent="flex-end">
+                <Button
+                  {...modalPrimaryButtonProps}
+                  onClick={() => setWorkspaceSettingsOpen(false)}
+                >
                   Đóng
                 </Button>
               </Dialog.Footer>
-              <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-                <CloseButton aria-label="Đóng" />
+              <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+                <CloseButton {...modalCloseButtonProps} aria-label="Đóng" />
               </Dialog.CloseTrigger>
             </Dialog.Content>
           </Dialog.Positioner>

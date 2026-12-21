@@ -121,4 +121,62 @@ describe("Shared inputs", () => {
     ).toBeVisible();
     expect(save).not.toHaveBeenCalled();
   });
+
+  it("picks dates and 24h times from the custom Obsidian Amber popovers without native time inputs", async () => {
+    const save = vi.fn();
+    function CustomPickerForm() {
+      const { register, control, handleSubmit } = useForm({
+        defaultValues: { date: "2026-10-20", time: "09:00" },
+      });
+      return (
+        <form onSubmit={handleSubmit(save)}>
+          <Controller
+            name="date"
+            control={control}
+            render={({ field }) => (
+              <DatePicker
+                aria-label="Ngày chọn"
+                name={field.name}
+                ref={field.ref}
+                value={field.value}
+                onBlur={field.onBlur}
+                onValueChange={field.onChange}
+              />
+            )}
+          />
+          <TimePicker aria-label="Giờ chọn" {...register("time")} />
+          <button type="submit">Xác nhận</button>
+        </form>
+      );
+    }
+
+    const user = userEvent.setup();
+    renderWithProviders(<CustomPickerForm />);
+
+    // TimePicker uses custom text input + popover instead of browser native type="time"
+    const timeInput = screen.getByLabelText("Giờ chọn");
+    expect(timeInput).toHaveAttribute("type", "text");
+
+    await user.click(screen.getByRole("button", { name: "Mở lịch chọn ngày" }));
+    expect(await screen.findByLabelText("Lịch chọn ngày")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Chọn ngày 2026-10-15" }),
+    );
+    expect(screen.getByLabelText("Ngày chọn")).toHaveValue("2026-10-15");
+
+    await user.click(screen.getByRole("button", { name: "Mở bảng chọn giờ" }));
+    expect(await screen.findByLabelText("Bảng chọn giờ")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Chọn 15 giờ" }));
+    await user.click(screen.getByRole("button", { name: "Chọn 30 phút" }));
+    await user.click(screen.getByRole("button", { name: "Xong" }));
+    expect(timeInput).toHaveValue("15:30");
+
+    await user.click(screen.getByRole("button", { name: "Xác nhận" }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        { date: "2026-10-15", time: "15:30" },
+        expect.anything(),
+      ),
+    );
+  });
 });

@@ -1,10 +1,10 @@
-// RHF + Zod profile and language preference editor synced to PATCH /api/v1/users/me.
+// RHF + Zod profile and language preference modal synced to PATCH /api/v1/users/me.
 import {
+  Box,
   Button,
   CloseButton,
   Dialog,
   Field,
-  HStack,
   Input,
   Portal,
   Stack,
@@ -16,6 +16,18 @@ import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { useAuth } from "@/app/auth-context";
 import { useI18n } from "@/app/i18n-context";
+import {
+  modalBackdropProps,
+  modalBodyProps,
+  modalCloseButtonProps,
+  modalContentProps,
+  modalFieldLabelProps,
+  modalFooterProps,
+  modalGhostButtonProps,
+  modalHeaderProps,
+  modalInputProps,
+  modalPrimaryButtonProps,
+} from "@/components/ui/app-modal";
 import { SelectInput } from "@/components/ui/select-input";
 import type { LanguageCode } from "@/lib/api-types";
 
@@ -85,73 +97,86 @@ export function ProfileDialog({
       placement="center"
     >
       <Portal>
-        <Dialog.Backdrop bg="blackAlpha.800" backdropFilter="blur(4px)" />
+        <Dialog.Backdrop {...modalBackdropProps} />
         <Dialog.Positioner p="4">
-          <Dialog.Content
-            bg="shell.panel"
-            color="shell.fg"
-            borderWidth="1px"
-            borderColor="shell.border"
-            rounded="16px"
-            maxW="420px"
-            w="full"
-            p="5"
-          >
-            <Dialog.Header p="0" mb="4">
-              <Dialog.Title fontSize="16px" fontWeight="700">
-                {t("app.profile")}
-              </Dialog.Title>
-            </Dialog.Header>
+          <Dialog.Content {...modalContentProps} maxW="440px">
             <chakra.form onSubmit={submit} noValidate>
-              <Stack gap="3.5">
-                <Text fontSize="12px" color="shell.muted">
-                  Email: {user?.email}
-                </Text>
-                <Field.Root invalid={Boolean(errors.fullName)}>
-                  <Field.Label fontSize="12px">{t("auth.fullName")}</Field.Label>
-                  <Input
-                    {...register("fullName")}
-                    bg="shell.card"
-                    borderColor="shell.border"
-                    color="shell.fg"
+              <Dialog.Header {...modalHeaderProps}>
+                <Dialog.Title fontSize="16px" fontWeight="700" pe="8">
+                  {t("app.profile")}
+                </Dialog.Title>
+              </Dialog.Header>
+
+              <Dialog.Body {...modalBodyProps}>
+                <Stack gap="4">
+                  <Box
+                    px="3.5"
+                    py="2.5"
                     rounded="10px"
-                  />
-                  <Field.ErrorText>{errors.fullName?.message}</Field.ErrorText>
-                </Field.Root>
-                <Field.Root>
-                  <Field.Label fontSize="12px">{t("app.language")}</Field.Label>
-                  <Controller
-                    name="preferredLanguage"
-                    control={control}
-                    render={({ field }) => (
-                      <SelectInput
-                        value={field.value}
-                        onValueChange={(v) => field.onChange(v as LanguageCode)}
-                        options={[
-                          { value: "vi", label: "Tiếng Việt (VI)" },
-                          { value: "en", label: "English (EN)" },
-                        ]}
-                      />
-                    )}
-                  />
-                </Field.Root>
-                {status && (
-                  <Text fontSize="12px" color="shell.amberText">
-                    {status}
-                  </Text>
-                )}
-                <HStack justify="end" gap="2" pt="2">
-                  <Button variant="ghost" onClick={onClose}>
-                    {t("common.cancel")}
-                  </Button>
-                  <Button type="submit" bg="shell.amber" color="shell.canvas">
-                    {t("common.save")}
-                  </Button>
-                </HStack>
-              </Stack>
+                    bg="#0e1422"
+                    borderWidth="1px"
+                    borderColor="shell.border"
+                  >
+                    <Text fontSize="12px" color="shell.muted">
+                      Email:{" "}
+                      <Box as="span" color="shell.fg" fontWeight="600">
+                        {user?.email}
+                      </Box>
+                    </Text>
+                  </Box>
+                  <Field.Root invalid={Boolean(errors.fullName)}>
+                    <Field.Label {...modalFieldLabelProps}>
+                      {t("auth.fullName")}
+                    </Field.Label>
+                    <Input
+                      {...register("fullName")}
+                      {...modalInputProps}
+                      h="38px"
+                    />
+                    <Field.ErrorText>{errors.fullName?.message}</Field.ErrorText>
+                  </Field.Root>
+                  <Field.Root>
+                    <Field.Label {...modalFieldLabelProps}>
+                      {t("app.language")}
+                    </Field.Label>
+                    <Controller
+                      name="preferredLanguage"
+                      control={control}
+                      render={({ field }) => (
+                        <SelectInput
+                          value={field.value}
+                          onValueChange={(v) => field.onChange(v as LanguageCode)}
+                          options={[
+                            { value: "vi", label: "Tiếng Việt (VI)" },
+                            { value: "en", label: "English (EN)" },
+                          ]}
+                        />
+                      )}
+                    />
+                  </Field.Root>
+                  {status && (
+                    <Text fontSize="12px" color="shell.amberText">
+                      {status}
+                    </Text>
+                  )}
+                </Stack>
+              </Dialog.Body>
+
+              <Dialog.Footer {...modalFooterProps} justifyContent="flex-end">
+                <Button type="button" {...modalGhostButtonProps} onClick={onClose}>
+                  {t("common.cancel")}
+                </Button>
+                <Button type="submit" {...modalPrimaryButtonProps}>
+                  {t("common.save")}
+                </Button>
+              </Dialog.Footer>
             </chakra.form>
-            <Dialog.CloseTrigger asChild position="absolute" top="3" right="3">
-              <CloseButton aria-label={t("common.close")} />
+
+            <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">
+              <CloseButton
+                {...modalCloseButtonProps}
+                aria-label={t("common.close")}
+              />
             </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>

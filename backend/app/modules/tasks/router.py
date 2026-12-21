@@ -35,6 +35,19 @@ def create_column_endpoint(project_id: str, payload: dict[str, Any]) -> dict[str
 
 
 @router.patch(
+    "/projects/{project_id}/columns/reorder",
+    summary="Kéo thả đổi thứ tự các cột Kanban trong dự án",
+)
+def reorder_columns_endpoint(
+    project_id: str,
+    payload: dict[str, Any],
+    current_user: UserEntity = Depends(get_current_user),
+) -> list[dict[str, Any]]:
+    service = get_task_service()
+    return service.reorder_columns(project_id, current_user.id, payload)
+
+
+@router.patch(
     "/projects/{project_id}/columns/{column_id}",
     summary="Đổi tên hoặc màu cột Kanban (Admin/Owner)",
 )

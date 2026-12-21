@@ -4,15 +4,17 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
+  closestCenter,
   closestCorners,
-  useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
+  horizontalListSortingStrategy,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
@@ -44,6 +46,7 @@ import { ShellIcon } from "@/components/layout/shell-primitives";
 import { SelectInput } from "@/components/ui/select-input";
 import { getColumnAccentStyles } from "@/components/workspace/column-colors";
 import { ColumnDialog } from "@/components/workspace/column-dialog";
+import { reorderBoardColumns } from "@/components/workspace/kanban-reorder";
 import { TaskDetailDialog } from "@/components/workspace/task-detail-dialog";
 import { TaskDialog, type NewTask } from "@/components/workspace/task-dialog";
 import { projectsApi, tasksApi } from "@/lib/api";
@@ -158,7 +161,7 @@ function SortableTaskCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: task.id, data: { task } });
+  } = useSortable({ id: task.id, data: { type: "task", task } });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -171,6 +174,94 @@ function SortableTaskCard({
     <Box ref={setNodeRef} style={style} {...attributes} {...listeners}>
       <TaskCardContent task={task} onClick={() => onOpen(task)} />
     </Box>
+  );
+}
+
+function ColumnDragPreview({
+  column,
+  tasks,
+}: {
+  column: KanbanColumn;
+  tasks: TaskItem[];
+}) {
+  const accent = getColumnAccentStyles(column.accent_color);
+  return (
+    <Flex
+      direction="column"
+      w="304px"
+      bg="shell.panel"
+      borderWidth="1px"
+      borderColor={accent.hex}
+      rounded="16px"
+      overflow="hidden"
+      boxShadow="0 24px 48px rgba(0, 0, 0, 0.6)"
+      opacity={0.95}
+      pointerEvents="none"
+    >
+      <Flex
+        justify="space-between"
+        align="center"
+        gap="2"
+        px="3.5"
+        py="3"
+        bg="shell.panel"
+        bgImage={accent.headerBg}
+        borderTopWidth="3px"
+        borderTopColor={accent.hex}
+        borderBottomWidth="1px"
+        borderBottomColor={accent.headerBorderBottom}
+      >
+        <HStack gap="2" minW="0">
+          <Box color="shell.amberText" display="flex">
+            <ShellIcon name="drag_indicator" size={16} />
+          </Box>
+          <Box
+            boxSize="2.5"
+            rounded="full"
+            bg={accent.hex}
+            boxShadow={accent.dotGlow}
+            flexShrink="0"
+          />
+          <Text fontSize="13px" fontWeight="700" color="shell.fg" truncate>
+            {column.title}
+          </Text>
+          <Badge
+            bg={accent.badgeBg}
+            color="shell.fg"
+            borderWidth="1px"
+            borderColor={accent.badgeBorder}
+            rounded="full"
+            fontFamily="mono"
+            fontSize="11px"
+            px="2"
+          >
+            {tasks.length}
+          </Badge>
+        </HStack>
+      </Flex>
+      <Stack gap="2" p="3.5">
+        {tasks.slice(0, 2).map((task) => (
+          <Box
+            key={task.id}
+            px="3"
+            py="2.5"
+            rounded="10px"
+            bg="shell.card"
+            borderWidth="1px"
+            borderColor="shell.border"
+          >
+            <Text fontSize="12.5px" fontWeight="600" color="shell.fg" truncate>
+              {task.title}
+            </Text>
+          </Box>
+        ))}
+        {tasks.length > 2 && (
+          <Text fontSize="11px" color="shell.muted" textAlign="center">
+            +{tasks.length - 2} công việc khác
+          </Text>
+        )}
+      </Stack>
+    </Flex>
   );
 }
 
@@ -191,33 +282,48 @@ function KanbanColumnDropZone({
   onRenameColumn: (col: KanbanColumn) => void;
   onDeleteColumn: (col: KanbanColumn) => void;
 }) {
-  const { setNodeRef, isOver } = useDroppable({
-    id: `column-${column.position}`,
-    data: { columnPosition: column.position },
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+    isOver,
+  } = useSortable({
+    id: column.id,
+    data: { type: "column", column },
   });
   const accent = getColumnAccentStyles(column.accent_color);
+
+  const columnStyle = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+    opacity: isDragging ? 0.35 : 1,
+  };
 
   return (
     <Flex
       as="section"
       aria-label={column.title}
       ref={setNodeRef}
+      style={columnStyle}
       direction="column"
       minW="296px"
       w={{ base: "296px", xl: "312px" }}
       flexShrink="0"
       bg="shell.panel"
       borderWidth="1px"
-      borderColor={isOver ? accent.hex : accent.columnBorder}
+      borderStyle={isDragging ? "dashed" : "solid"}
+      borderColor={isDragging || isOver ? accent.hex : accent.columnBorder}
       rounded="16px"
       overflow="hidden"
-      transition="border-color 0.15s ease"
     >
       <Flex
         justify="space-between"
         align="center"
         gap="2"
-        px="3.5"
+        px="3"
         py="3"
         bg="shell.panel"
         bgImage={accent.headerBg}
@@ -227,7 +333,32 @@ function KanbanColumnDropZone({
         borderBottomColor={accent.headerBorderBottom}
         data-column-accent={accent.hex}
       >
-        <HStack gap="2" minW="0">
+        <HStack
+          flex="1"
+          gap="2"
+          minW="0"
+          cursor={isDragging ? "grabbing" : "grab"}
+          userSelect="none"
+          rounded="8px"
+          py="0.5"
+          px="1"
+          style={{ touchAction: "none" }}
+          aria-label={`Kéo để đổi vị trí cột ${column.title}`}
+          title="Giữ và kéo để đổi vị trí cột"
+          data-column-drag-handle=""
+          _hover={{ bg: "whiteAlpha.50" }}
+          {...attributes}
+          {...listeners}
+        >
+          <Box
+            color="shell.muted"
+            opacity={0.7}
+            display="flex"
+            flexShrink="0"
+            aria-hidden="true"
+          >
+            <ShellIcon name="drag_indicator" size={16} />
+          </Box>
           <Box
             boxSize="2.5"
             rounded="full"
@@ -351,6 +482,7 @@ export function KanbanPage() {
   const [createColumn, setCreateColumn] = useState(0);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [activeDragTask, setActiveDragTask] = useState<TaskItem | null>(null);
+  const [activeDragColumn, setActiveDragColumn] = useState<KanbanColumn | null>(null);
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [editingColumn, setEditingColumn] = useState<KanbanColumn | null>(null);
@@ -471,6 +603,12 @@ export function KanbanPage() {
     onSuccess: syncAll,
   });
 
+  const reorderColsMutation = useMutation({
+    mutationFn: (columnIds: string[]) => tasksApi.reorderColumns(projectId, columnIds),
+    onError: syncAll,
+    onSuccess: syncAll,
+  });
+
   const columns = useMemo(() => boardQuery.data?.columns ?? [], [boardQuery.data]);
   const allTasks = useMemo(() => boardQuery.data?.items ?? [], [boardQuery.data]);
   const metrics = boardQuery.data?.projectMetrics ?? {
@@ -508,31 +646,77 @@ export function KanbanPage() {
     [allTasks, selectedTaskId],
   );
 
-  // Optimistic DnD update avoids frame drop while persisting column/position to FastAPI.
+  // Dedicated collision detection: column drags only collide with columns to prevent card jitter.
+  const collisionDetection = useCallback<CollisionDetection>((args) => {
+    if (args.active.data.current?.type === "column") {
+      return closestCenter({
+        ...args,
+        droppableContainers: args.droppableContainers.filter(
+          (container) => container.data.current?.type === "column",
+        ),
+      });
+    }
+    return closestCorners(args);
+  }, []);
+
+  // Optimistic DnD update avoids frame drop while persisting column order or task position to FastAPI.
   function handleDragStart(event: DragStartEvent) {
+    const dragType = event.active.data.current?.type;
+    if (dragType === "column") {
+      const draggedCol = columns.find((c) => c.id === String(event.active.id));
+      setActiveDragColumn(draggedCol ?? null);
+      setActiveDragTask(null);
+      return;
+    }
     const dragged = allTasks.find((t) => t.id === event.active.id);
     setActiveDragTask(dragged ?? null);
+    setActiveDragColumn(null);
   }
 
   function handleDragEnd(event: DragEndEvent) {
     setActiveDragTask(null);
+    setActiveDragColumn(null);
     const { active, over } = event;
     if (!over) return;
+
+    if (active.data.current?.type === "column") {
+      const activeColId = String(active.id);
+      const overColId =
+        over.data.current?.type === "column"
+          ? String(over.id)
+          : (() => {
+              const overTask = allTasks.find((t) => t.id === String(over.id));
+              return overTask
+                ? (columns.find((c) => c.position === overTask.column)?.id ?? null)
+                : null;
+            })();
+      if (!overColId || activeColId === overColId) return;
+
+      const currentBoard = queryClient.getQueryData<TaskBoardResponse>(boardQueryKey);
+      if (!currentBoard) return;
+      const reordered = reorderBoardColumns(currentBoard, activeColId, overColId);
+      if (!reordered) return;
+
+      queryClient.setQueryData<TaskBoardResponse>(boardQueryKey, reordered.nextBoard);
+      reorderColsMutation.mutate(reordered.orderedColumnIds);
+      return;
+    }
 
     const dragged = allTasks.find((t) => t.id === String(active.id));
     if (!dragged) return;
 
-    const overId = String(over.id);
     let targetColumn = dragged.column;
     let targetPosition = 0;
 
-    if (overId.startsWith("column-")) {
-      targetColumn = Number(overId.replace("column-", ""));
+    if (over.data.current?.type === "column") {
+      const overCol = over.data.current.column as KanbanColumn | undefined;
+      if (!overCol) return;
+      targetColumn = overCol.position;
       targetPosition = allTasks.filter(
         (t) => t.column === targetColumn && t.id !== dragged.id,
       ).length;
     } else {
-      const overTask = allTasks.find((t) => t.id === overId);
+      const overTask = allTasks.find((t) => t.id === String(over.id));
       if (!overTask) return;
       targetColumn = overTask.column;
       targetPosition = overTask.position;
@@ -583,7 +767,7 @@ export function KanbanPage() {
       py="6"
       color="shell.fg"
       fontFamily="'Inter Variable', sans-serif"
-      minH="calc(100vh - 64px)"
+      minH="100dvh"
     >
       <Stack maxW="1440px" mx="auto" gap="5">
         <Flex
@@ -974,33 +1158,47 @@ export function KanbanPage() {
         ) : (
           <DndContext
             sensors={sensors}
-            collisionDetection={closestCorners}
+            collisionDetection={collisionDetection}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
           >
-            <Flex gap="4" overflowX="auto" pb="4" align="start">
-              {columns.map((col) => (
-                <KanbanColumnDropZone
-                  key={col.id}
-                  column={col}
-                  tasks={filteredTasks.filter((item) => item.column === col.position)}
-                  canManageColumns={canManageColumns}
-                  onAddTask={(pos) => {
-                    setEditingTask(null);
-                    setCreateColumn(pos);
-                    setCreating(true);
-                  }}
-                  onOpenTask={(item) => setSelectedTaskId(item.id)}
-                  onRenameColumn={(target) => {
-                    setEditingColumn(target);
-                    setColumnDialogOpen(true);
-                  }}
-                  onDeleteColumn={(target) => deleteColMutation.mutate(target.id)}
-                />
-              ))}
-            </Flex>
+            <SortableContext
+              items={columns.map((c) => c.id)}
+              strategy={horizontalListSortingStrategy}
+            >
+              <Flex gap="4" overflowX="auto" pb="4" align="start">
+                {columns.map((col) => (
+                  <KanbanColumnDropZone
+                    key={col.id}
+                    column={col}
+                    tasks={filteredTasks.filter((item) => item.column === col.position)}
+                    canManageColumns={canManageColumns}
+                    onAddTask={(pos) => {
+                      setEditingTask(null);
+                      setCreateColumn(pos);
+                      setCreating(true);
+                    }}
+                    onOpenTask={(item) => setSelectedTaskId(item.id)}
+                    onRenameColumn={(target) => {
+                      setEditingColumn(target);
+                      setColumnDialogOpen(true);
+                    }}
+                    onDeleteColumn={(target) => deleteColMutation.mutate(target.id)}
+                  />
+                ))}
+              </Flex>
+            </SortableContext>
             <DragOverlay>
-              {activeDragTask ? <TaskCardContent task={activeDragTask} /> : null}
+              {activeDragColumn ? (
+                <ColumnDragPreview
+                  column={activeDragColumn}
+                  tasks={filteredTasks.filter(
+                    (item) => item.column === activeDragColumn.position,
+                  )}
+                />
+              ) : activeDragTask ? (
+                <TaskCardContent task={activeDragTask} />
+              ) : null}
             </DragOverlay>
           </DndContext>
         )}
