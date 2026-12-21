@@ -89,9 +89,18 @@ function buildInitialState(): FallbackState {
     },
   ];
 
+  const seedInviteCodes: Record<string, string> = {
+    teamhub: "INV-TEAMHUB-EC",
+    smartlib: "INV-SMARTLIB-SL",
+    portfolio: "INV-PORTFOLIO-PF",
+    microservices: "INV-MICRO-GO",
+    realtime: "INV-WEBRTC-RT",
+    archive: "INV-ARCHIVE-KT",
+  };
+
   const projects: ProjectSummary[] = initialSeedProjects.map((item) => ({
     ...item,
-    inviteCode: `INV-${item.id.toUpperCase()}-${item.code}`,
+    inviteCode: seedInviteCodes[item.id] ?? `INV-${item.id.toUpperCase()}-${item.code}`,
   }));
 
   const members: Record<string, ProjectMember[]> = {};
@@ -378,6 +387,16 @@ export function resetFallbackStore(): void {
 
 export function getFallbackStore(): FallbackState {
   return state;
+}
+
+// Return only projects where the specified user is a member, annotated with their project role.
+export function getFallbackUserProjects(userId?: string): ProjectSummary[] {
+  const uid = userId ?? state.currentUser.id;
+  return state.projects.flatMap((proj) => {
+    const membership = (state.members[proj.id] ?? []).find((m) => m.userId === uid);
+    if (!membership) return [];
+    return [{ ...proj, currentUserRole: membership.role }];
+  });
 }
 
 export function ensureProjectFallbackColumns(projectId: string): KanbanColumn[] {

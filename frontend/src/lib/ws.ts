@@ -41,7 +41,7 @@ export function useProjectWebSocket(
   }, [onEvent]);
 
   useEffect(() => {
-    if (!projectId || import.meta.env.MODE === "test" || typeof WebSocket === "undefined") {
+    if (!projectId || !token || import.meta.env.MODE === "test" || typeof WebSocket === "undefined") {
       return;
     }
 

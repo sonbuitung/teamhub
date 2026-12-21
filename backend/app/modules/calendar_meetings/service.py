@@ -10,7 +10,8 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from app.core.exceptions import NotFoundError, ValidationError
+from app.core.exceptions import NotFoundError, PermissionDeniedError, ValidationError
+from app.core.security import Role
 from app.db.base import MeetingAttendeeEntity, MeetingEntity
 from app.db.session import DatabaseStore, get_db_store, utc_now_iso
 from app.modules.calendar_meetings.schemas import (
@@ -34,9 +35,12 @@ class CalendarMeetingService:
         self.store = store or get_db_store()
         self.broker = broker or get_pubsub_broker()
 
-    def _ensure_project_exists(self, project_id: str) -> None:
-        if project_id not in self.store.projects:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
+    def _require_meeting_modifier(self, project_id: str, actor_id: str, meeting: MeetingEntity, action_label: str) -> None:
+        _, role = self.store.require_project_member(project_id, actor_id)
+        if meeting.organizer_id != actor_id and role not in {Role.OWNER.value, Role.ADMIN.value}:
+            raise PermissionDeniedError(
+                f"Chỉ người tạo cuộc họp, Quản trị viên hoặc Trưởng nhóm mới có thể {action_label}."
+            )
 
     def serialize_meeting(self, meeting: MeetingEntity) -> dict[str, Any]:
         attendees = []
@@ -69,8 +73,13 @@ class CalendarMeetingService:
             "createdAt": meeting.created_at,
         }
 
-    def list_meetings(self, project_id: str, include_cancelled: bool = False) -> list[dict[str, Any]]:
-        self._ensure_project_exists(project_id)
+    def list_meetings(
+        self,
+        project_id: str,
+        actor_id: str,
+        include_cancelled: bool = False,
+    ) -> list[dict[str, Any]]:
+        self.store.require_project_member(project_id, actor_id)
         meetings = self.store.get_project_meetings(project_id)
         return [
             self.serialize_meeting(m)
@@ -85,7 +94,7 @@ class CalendarMeetingService:
         organizer_id: str,
         payload: CreateMeetingRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, organizer_id)
         req = (
             payload
             if isinstance(payload, CreateMeetingRequest)
@@ -139,7 +148,7 @@ class CalendarMeetingService:
         )
         return self.serialize_meeting(meeting)
 
-    # Cập nhật thông tin cuộc họp, kiểm tra hợp lệ khung giờ và phát sự kiện `meeting.updated` qua PubSubBroker
+    # Cập nhật thông tin cuộc họp, kiểm tra quyền (người tạo hoặc Admin/Owner), khung giờ và phát sự kiện `meeting.updated`
     def update_meeting(
         self,
         project_id: str,
@@ -147,10 +156,11 @@ class CalendarMeetingService:
         actor_id: str,
         payload: UpdateMeetingRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, actor_id)
         meeting = self.store.meetings.get(meeting_id)
         if meeting is None or meeting.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy cuộc họp '{meeting_id}' trong dự án '{project_id}'.")
+        self._require_meeting_modifier(project_id, actor_id, meeting, "chỉnh sửa cuộc họp")
 
         req = (
             payload
@@ -192,17 +202,18 @@ class CalendarMeetingService:
         )
         return self.serialize_meeting(meeting)
 
-    # Hủy cuộc họp và phát sự kiện `meeting.cancelled` qua PubSubBroker để thông báo tức thời cho cả nhóm
+    # Hủy cuộc họp (người tạo hoặc Admin/Owner) và phát sự kiện `meeting.cancelled` qua PubSubBroker
     def cancel_meeting(
         self,
         project_id: str,
         meeting_id: str,
         actor_id: str,
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, actor_id)
         meeting = self.store.meetings.get(meeting_id)
         if meeting is None or meeting.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy cuộc họp '{meeting_id}' trong dự án '{project_id}'.")
+        self._require_meeting_modifier(project_id, actor_id, meeting, "hủy cuộc họp")
 
         meeting.status = "cancelled"
         self.store.persist()
@@ -227,7 +238,7 @@ class CalendarMeetingService:
         user_id: str,
         payload: MeetingRsvpRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, user_id)
         meeting = self.store.meetings.get(meeting_id)
         if meeting is None or meeting.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy cuộc họp '{meeting_id}'.")
@@ -267,7 +278,7 @@ class CalendarMeetingService:
         meeting_id: str,
         actor_id: str,
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, actor_id)
         meeting = self.store.meetings.get(meeting_id)
         if meeting is None or meeting.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy cuộc họp '{meeting_id}'.")
@@ -294,8 +305,8 @@ class CalendarMeetingService:
             "recipientCount": len(recipient_ids),
         }
 
-    def export_meeting_ics(self, project_id: str, meeting_id: str) -> str:
-        self._ensure_project_exists(project_id)
+    def export_meeting_ics(self, project_id: str, meeting_id: str, actor_id: str) -> str:
+        self.store.require_project_member(project_id, actor_id)
         meeting = self.store.meetings.get(meeting_id)
         if meeting is None or meeting.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy cuộc họp '{meeting_id}'.")
@@ -313,7 +324,7 @@ class CalendarMeetingService:
         end_date: str = "",
         only_my_tasks: bool = False,
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, current_user_id)
         current_user = self.store.users.get(current_user_id)
 
         meetings = [
@@ -390,7 +401,7 @@ class CalendarMeetingService:
         actor_id: str,
         payload: RescheduleTaskDeadlineRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        self._ensure_project_exists(project_id)
+        self.store.require_project_member(project_id, actor_id)
         task = self.store.tasks.get(task_id)
         if task is None or task.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy công việc '{task_id}' trong dự án '{project_id}'.")

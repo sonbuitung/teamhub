@@ -8,7 +8,7 @@ export function NotFoundPage() {
       <PageHeader
         eyebrow="404"
         title="Không tìm thấy trang"
-        description="Dự án hoặc đường dẫn này không tồn tại."
+        description="Dự án không tồn tại hoặc bạn chưa có quyền truy cập vào không gian này."
       />
       <Text color="fg.muted">Chọn một dự án trong danh mục để tiếp tục.</Text>
       <Button asChild alignSelf="start">

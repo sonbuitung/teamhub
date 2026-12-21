@@ -10,7 +10,6 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Any
 
-from app.core.exceptions import NotFoundError
 from app.db.session import DatabaseStore, get_db_store
 from app.modules.analytics.schemas import (
     MemberContributionItem,
@@ -25,15 +24,15 @@ class AnalyticsService:
     def __init__(self, store: DatabaseStore | None = None) -> None:
         self.store = store or get_db_store()
 
-    # Tổng hợp báo cáo tiến độ toàn diện của dự án (trạng thái công việc, quá hạn, đóng góp thành viên)
+    # Tổng hợp báo cáo tiến độ toàn diện của dự án (chỉ thành viên dự án được phép truy cập)
     def get_project_overview_report(
         self,
         project_id: str,
+        actor_id: str,
         reference_date: str | None = None,
     ) -> dict[str, Any]:
-        project = self.store.projects.get(project_id)
-        if project is None:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
+        project_id, _ = self.store.require_project_member(project_id, actor_id)
+        project = self.store.projects[project_id]
 
         ref_date = reference_date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
         tasks = self.store.get_project_tasks(project_id)

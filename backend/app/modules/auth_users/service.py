@@ -129,24 +129,28 @@ class AuthUserService:
             user=user.to_public_dict(),
         )
 
-    # Xác định người dùng hiện tại từ header Authorization Bearer JWT (hoặc dùng tài khoản demo mặc định khi dev)
+    # Giải mã JWT access token thuần (dùng cho cả HTTP Header, WebSocket và tải file .ics)
+    def resolve_user_from_token(self, token: str | None) -> UserEntity:
+        cleaned = (token or "").strip()
+        if not cleaned:
+            raise AuthenticationError("Thiếu thông tin xác thực Authorization Bearer token.")
+        claims = decode_access_token(cleaned)
+        user_id = str(claims.get("sub", ""))
+        user = self.store.users.get(user_id)
+        if user is None:
+            raise AuthenticationError("Tài khoản gắn với token không còn tồn tại.")
+        return user
+
+    # Xác định người dùng hiện tại bắt buộc từ header Authorization Bearer JWT
     def resolve_user_from_header(self, authorization: str | None = None) -> UserEntity:
         if not authorization:
-            default_user = self.store.users.get("user-hoang-long")
-            if default_user:
-                return default_user
             raise AuthenticationError("Thiếu thông tin xác thực Authorization Bearer token.")
 
         parts = authorization.strip().split(" ", 1)
         if len(parts) != 2 or parts[0].lower() != "bearer":
             raise AuthenticationError("Header Authorization phải có định dạng 'Bearer <token>'.")
 
-        claims = decode_access_token(parts[1].strip())
-        user_id = str(claims.get("sub", ""))
-        user = self.store.users.get(user_id)
-        if user is None:
-            raise AuthenticationError("Tài khoản gắn với token không còn tồn tại.")
-        return user
+        return self.resolve_user_from_token(parts[1])
 
     def update_profile(
         self,

@@ -10,8 +10,8 @@ import uuid
 from dataclasses import asdict
 from typing import Any
 
-from app.core.exceptions import NotFoundError, PermissionDeniedError, ValidationError
-from app.core.security import Role, ensure_minimum_role
+from app.core.exceptions import NotFoundError, ValidationError
+from app.core.security import Role
 from app.db.base import KanbanColumnEntity, TaskCommentEntity, TaskEntity
 from app.db.session import DatabaseStore, get_db_store, utc_now_iso
 from app.modules.tasks.schemas import (
@@ -36,11 +36,22 @@ class TaskService:
         self.store = store or get_db_store()
         self.broker = broker or get_pubsub_broker()
 
-    def _ensure_project_exists(self, project_id: str) -> str:
-        project = self.store.resolve_project(project_id)
-        if project is None:
-            raise NotFoundError(f"Không tìm thấy dự án '{project_id}'.")
-        return project.id
+    def _require_member(
+        self,
+        project_id: str,
+        actor_id: str,
+        *,
+        minimum_role: Role | None = None,
+        action_label: str = "",
+    ) -> str:
+        resolved_id, _ = self.store.require_project_member(
+            project_id,
+            actor_id,
+            minimum_role=minimum_role,
+            action_label=action_label,
+            resolve_ref=True,
+        )
+        return resolved_id
 
     def serialize_task(self, task: TaskEntity) -> dict[str, Any]:
         comments = self.store.task_comments.get(task.id, [])
@@ -63,17 +74,24 @@ class TaskService:
             "updatedAt": task.updated_at,
         }
 
-    def list_columns(self, project_id: str) -> list[dict[str, Any]]:
-        project_id = self._ensure_project_exists(project_id)
+    def list_columns(self, project_id: str, actor_id: str) -> list[dict[str, Any]]:
+        project_id = self._require_member(project_id, actor_id)
         columns = self.store.kanban_columns.get(project_id, [])
         return [asdict(col) for col in sorted(columns, key=lambda c: c.position)]
 
+    # Thêm cột trạng thái tùy chỉnh mới vào bảng Kanban (yêu cầu Admin/Owner)
     def create_column(
         self,
         project_id: str,
+        actor_id: str,
         payload: CreateKanbanColumnRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
+        project_id = self._require_member(
+            project_id,
+            actor_id,
+            minimum_role=Role.ADMIN,
+            action_label="tạo cột Kanban",
+        )
         req = (
             payload
             if isinstance(payload, CreateKanbanColumnRequest)
@@ -100,11 +118,12 @@ class TaskService:
         actor_id: str,
         payload: dict[str, Any],
     ) -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
-        role = self.store.get_member_role(project_id, actor_id)
-        if role is None:
-            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
-        ensure_minimum_role(role, Role.ADMIN, action_label="sửa cột Kanban")
+        project_id = self._require_member(
+            project_id,
+            actor_id,
+            minimum_role=Role.ADMIN,
+            action_label="sửa cột Kanban",
+        )
 
         columns = self.store.kanban_columns.get(project_id, [])
         col = next((c for c in columns if c.id == column_id), None)
@@ -127,11 +146,12 @@ class TaskService:
         column_id: str,
         actor_id: str,
     ) -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
-        role = self.store.get_member_role(project_id, actor_id)
-        if role is None:
-            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
-        ensure_minimum_role(role, Role.ADMIN, action_label="xóa cột Kanban")
+        project_id = self._require_member(
+            project_id,
+            actor_id,
+            minimum_role=Role.ADMIN,
+            action_label="xóa cột Kanban",
+        )
 
         columns = sorted(self.store.kanban_columns.get(project_id, []), key=lambda c: c.position)
         if len(columns) <= 1:
@@ -167,10 +187,7 @@ class TaskService:
         actor_id: str,
         payload: ReorderKanbanColumnsRequest | dict[str, Any],
     ) -> list[dict[str, Any]]:
-        project_id = self._ensure_project_exists(project_id)
-        role = self.store.get_member_role(project_id, actor_id)
-        if role is None:
-            raise PermissionDeniedError("Bạn không phải thành viên của dự án này.")
+        project_id = self._require_member(project_id, actor_id)
 
         req = (
             payload
@@ -210,12 +227,13 @@ class TaskService:
         self,
         project_id: str,
         *,
+        actor_id: str,
         search: str = "",
         priority: str = "",
         assignee: str = "",
         column: int | None = None,
     ) -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
+        project_id = self._require_member(project_id, actor_id)
         keyword = search.strip().lower()
         priority_filter = priority.strip().lower()
         assignee_filter = assignee.strip().lower()
@@ -235,7 +253,7 @@ class TaskService:
                     continue
             filtered.append(self.serialize_task(task))
 
-        columns = self.list_columns(project_id)
+        columns = self.list_columns(project_id, actor_id)
         grouped_columns: list[dict[str, Any]] = []
         for col in columns:
             col_tasks = [t for t in filtered if t["column"] == col["position"]]
@@ -262,7 +280,7 @@ class TaskService:
         actor_id: str,
         payload: CreateTaskRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
+        project_id = self._require_member(project_id, actor_id)
         req = (
             payload
             if isinstance(payload, CreateTaskRequest)
@@ -321,7 +339,7 @@ class TaskService:
         actor_id: str,
         payload: UpdateTaskRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
+        project_id = self._require_member(project_id, actor_id)
         task = self.store.tasks.get(task_id)
         if task is None or task.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy công việc '{task_id}' trong dự án '{project_id}'.")
@@ -381,7 +399,7 @@ class TaskService:
         actor_id: str,
         payload: MoveTaskRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
+        project_id = self._require_member(project_id, actor_id)
         task = self.store.tasks.get(task_id)
         if task is None or task.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy công việc '{task_id}' trong dự án '{project_id}'.")
@@ -442,8 +460,8 @@ class TaskService:
         )
         return self.serialize_task(task)
 
-    def delete_task(self, project_id: str, task_id: str, actor_id: str = "system") -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
+    def delete_task(self, project_id: str, task_id: str, actor_id: str) -> dict[str, Any]:
+        project_id = self._require_member(project_id, actor_id)
         task = self.store.tasks.get(task_id)
         if task is None or task.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy công việc '{task_id}' trong dự án '{project_id}'.")
@@ -458,8 +476,8 @@ class TaskService:
         )
         return {"deleted": True, "taskId": task_id}
 
-    def list_comments(self, project_id: str, task_id: str) -> list[dict[str, Any]]:
-        project_id = self._ensure_project_exists(project_id)
+    def list_comments(self, project_id: str, task_id: str, actor_id: str) -> list[dict[str, Any]]:
+        project_id = self._require_member(project_id, actor_id)
         task = self.store.tasks.get(task_id)
         if task is None or task.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy công việc '{task_id}'.")
@@ -473,7 +491,7 @@ class TaskService:
         author_name: str,
         payload: CreateTaskCommentRequest | dict[str, Any],
     ) -> dict[str, Any]:
-        project_id = self._ensure_project_exists(project_id)
+        project_id = self._require_member(project_id, author_id)
         task = self.store.tasks.get(task_id)
         if task is None or task.project_id != project_id:
             raise NotFoundError(f"Không tìm thấy công việc '{task_id}'.")

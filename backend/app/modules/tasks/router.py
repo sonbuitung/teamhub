@@ -19,19 +19,26 @@ router = APIRouter(tags=["Kanban & Tasks"])
     "/projects/{project_id}/columns",
     summary="Lấy danh sách các cột trạng thái trên bảng Kanban của dự án",
 )
-def list_columns_endpoint(project_id: str) -> list[dict[str, Any]]:
+def list_columns_endpoint(
+    project_id: str,
+    current_user: UserEntity = Depends(get_current_user),
+) -> list[dict[str, Any]]:
     service = get_task_service()
-    return service.list_columns(project_id)
+    return service.list_columns(project_id, current_user.id)
 
 
 @router.post(
     "/projects/{project_id}/columns",
     status_code=201,
-    summary="Thêm cột trạng thái tùy chỉnh mới vào bảng Kanban",
+    summary="Thêm cột trạng thái tùy chỉnh mới vào bảng Kanban (Admin/Owner)",
 )
-def create_column_endpoint(project_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+def create_column_endpoint(
+    project_id: str,
+    payload: dict[str, Any],
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
     service = get_task_service()
-    return service.create_column(project_id, payload)
+    return service.create_column(project_id, current_user.id, payload)
 
 
 @router.patch(
@@ -84,10 +91,12 @@ def list_tasks_endpoint(
     priority: str = Query(default=""),
     assignee: str = Query(default=""),
     column: int | None = Query(default=None),
+    current_user: UserEntity = Depends(get_current_user),
 ) -> dict[str, Any]:
     service = get_task_service()
     return service.list_tasks(
         project_id,
+        actor_id=current_user.id,
         search=search,
         priority=priority,
         assignee=assignee,
@@ -154,9 +163,13 @@ def delete_task_endpoint(
     "/projects/{project_id}/tasks/{task_id}/comments",
     summary="Lấy danh sách bình luận trao đổi trong một công việc",
 )
-def list_task_comments_endpoint(project_id: str, task_id: str) -> list[dict[str, Any]]:
+def list_task_comments_endpoint(
+    project_id: str,
+    task_id: str,
+    current_user: UserEntity = Depends(get_current_user),
+) -> list[dict[str, Any]]:
     service = get_task_service()
-    return service.list_comments(project_id, task_id)
+    return service.list_comments(project_id, task_id, current_user.id)
 
 
 @router.post(

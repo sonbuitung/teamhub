@@ -502,7 +502,9 @@ export function KanbanPage() {
 
   const members = membersQuery.data ?? [];
   const currentRole =
-    members.find((m) => m.userId === user?.id)?.role ?? "owner";
+    members.find((m) => m.userId === user?.id)?.role ??
+    project?.currentUserRole ??
+    "member";
   const canManageColumns = currentRole === "owner" || currentRole === "admin";
 
   // Sync live changes from other teammates via WebSocket

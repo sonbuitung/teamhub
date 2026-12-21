@@ -1,4 +1,5 @@
 // Authentication provider managing JWT session lifecycle, profile sync, and test bootstrap.
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useCallback,
   useEffect,
@@ -8,7 +9,7 @@ import {
 } from "react";
 import { authApi, getStoredToken, setStoredToken } from "@/lib/api";
 import type { AuthUser, LanguageCode } from "@/lib/api-types";
-import { DEFAULT_DEMO_AUTH_USER } from "@/lib/fallback-store";
+import { DEFAULT_DEMO_AUTH_USER, getFallbackStore } from "@/lib/fallback-store";
 import { AuthContext } from "./auth-context";
 
 export function AuthProvider({
@@ -18,13 +19,17 @@ export function AuthProvider({
   children: ReactNode;
   initialUser?: AuthUser | null;
 }) {
+  const queryClient = useQueryClient();
   const hasExplicitInitial = initialUser !== undefined;
   const [token, setToken] = useState<string | null>(() =>
     hasExplicitInitial ? (initialUser ? "test-token" : null) : getStoredToken(),
   );
-  const [user, setUser] = useState<AuthUser | null>(() =>
-    hasExplicitInitial ? initialUser : null,
-  );
+  const [user, setUser] = useState<AuthUser | null>(() => {
+    if (hasExplicitInitial && initialUser && import.meta.env.MODE === "test") {
+      getFallbackStore().currentUser = initialUser;
+    }
+    return hasExplicitInitial ? initialUser : null;
+  });
   const [loading, setLoading] = useState<boolean>(
     () => !hasExplicitInitial && Boolean(getStoredToken()),
   );
@@ -55,13 +60,17 @@ export function AuthProvider({
     };
   }, [hasExplicitInitial]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await authApi.login({ email, password });
-    setStoredToken(res.access_token);
-    setToken(res.access_token);
-    setUser(res.user);
-    return res.user;
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const res = await authApi.login({ email, password });
+      setStoredToken(res.access_token);
+      setToken(res.access_token);
+      setUser(res.user);
+      queryClient.clear();
+      return res.user;
+    },
+    [queryClient],
+  );
 
   const register = useCallback(
     async (payload: {
@@ -74,9 +83,10 @@ export function AuthProvider({
       setStoredToken(res.access_token);
       setToken(res.access_token);
       setUser(res.user);
+      queryClient.clear();
       return res.user;
     },
-    [],
+    [queryClient],
   );
 
   const loginWithGoogle = useCallback(
@@ -92,9 +102,10 @@ export function AuthProvider({
       setStoredToken(res.access_token);
       setToken(res.access_token);
       setUser(res.user);
+      queryClient.clear();
       return res.user;
     },
-    [],
+    [queryClient],
   );
 
   const updateProfile = useCallback(
@@ -115,7 +126,8 @@ export function AuthProvider({
     setStoredToken(null);
     setToken(null);
     setUser(null);
-  }, []);
+    queryClient.clear();
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({

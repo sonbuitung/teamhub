@@ -28,6 +28,7 @@ import {
   computeFallbackOverview,
   ensureProjectFallbackColumns,
   getFallbackStore,
+  getFallbackUserProjects,
 } from "./fallback-store";
 
 const TOKEN_STORAGE_KEY = "teamhub_access_token";
@@ -294,7 +295,7 @@ export const projectsApi = {
         name: "KTPM · Đại học HK2",
         cohortTag: "HK2 - 2024",
         memberCount: store.users.length,
-        projectCount: store.projects.length,
+        projectCount: getFallbackUserProjects().length,
       };
     });
   },
@@ -312,8 +313,7 @@ export const projectsApi = {
     if (params?.includeArchived) qs.set("include_archived", "true");
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return requestJson(`/api/v1/projects${suffix}`, {}, () => {
-      const store = getFallbackStore();
-      const items = [...store.projects];
+      const items = getFallbackUserProjects();
       return {
         items,
         total: items.length,
@@ -364,6 +364,7 @@ export const projectsApi = {
           deadline: payload.deadline || "Chưa đặt hạn chót",
           accent: payload.accent ?? "amber",
           inviteCode: `INV-${code}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
+          currentUserRole: "owner",
           avatars: [1],
           archived: false,
           favorite: false,
@@ -404,10 +405,19 @@ export const projectsApi = {
       { method: "PATCH", body: JSON.stringify(payload) },
       () => {
         const store = getFallbackStore();
+        const role = (store.members[projectId] ?? []).find(
+          (m) => m.userId === store.currentUser.id,
+        )?.role;
+        if (!role) {
+          throw new ApiError(403, "Bạn không phải thành viên của dự án này.", "PERMISSION_DENIED");
+        }
+        if (role !== "owner" && role !== "admin") {
+          throw new ApiError(403, "Thao tác này (chỉnh sửa dự án) yêu cầu quyền tối thiểu 'admin'.", "PERMISSION_DENIED");
+        }
         const idx = store.projects.findIndex((p) => p.id === projectId);
         if (idx >= 0) {
           store.projects[idx] = { ...store.projects[idx], ...payload };
-          return store.projects[idx];
+          return { ...store.projects[idx], currentUserRole: role };
         }
         throw new ApiError(404, "Không tìm thấy dự án");
       },
@@ -420,6 +430,12 @@ export const projectsApi = {
       { method: "DELETE" },
       () => {
         const store = getFallbackStore();
+        const role = (store.members[projectId] ?? []).find(
+          (m) => m.userId === store.currentUser.id,
+        )?.role;
+        if (role !== "owner") {
+          throw new ApiError(403, "Thao tác này (xóa dự án) yêu cầu quyền tối thiểu 'owner'.", "PERMISSION_DENIED");
+        }
         store.projects = store.projects.filter((p) => p.id !== projectId);
         return { deleted: true, projectId };
       },
@@ -438,7 +454,21 @@ export const projectsApi = {
         if (!found) {
           throw new ApiError(404, `Mã mời '${inviteCode}' không hợp lệ.`);
         }
-        return found;
+        const projMembers = (store.members[found.id] ??= []);
+        const existing = projMembers.find((m) => m.userId === store.currentUser.id);
+        if (!existing) {
+          projMembers.push({
+            userId: store.currentUser.id,
+            email: store.currentUser.email,
+            fullName: store.currentUser.full_name,
+            initials: store.currentUser.initials,
+            role: "member",
+            isOnline: true,
+            joinedAt: new Date().toISOString(),
+          });
+          found.memberCount = projMembers.length;
+        }
+        return { ...found, currentUserRole: existing?.role ?? "member" };
       },
     );
   },
@@ -1167,7 +1197,9 @@ export const calendarApi = {
   },
 
   getMeetingIcsUrl(projectId: string, meetingId: string): string {
-    return `${API_BASE}/api/v1/projects/${projectId}/meetings/${meetingId}/ics`;
+    const token = getStoredToken();
+    const qs = token ? `?token=${encodeURIComponent(token)}` : "";
+    return `${API_BASE}/api/v1/projects/${projectId}/meetings/${meetingId}/ics${qs}`;
   },
 
   rescheduleTaskDeadline(

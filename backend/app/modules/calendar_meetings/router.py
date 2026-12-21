@@ -9,7 +9,7 @@ from typing import Any
 
 from app.core.framework import APIRouter, Depends, PlainTextResponse, Query
 from app.db.base import UserEntity
-from app.modules.auth_users.router import get_current_user
+from app.modules.auth_users.router import get_current_user, get_current_user_or_query_token
 from app.modules.calendar_meetings.service import get_calendar_meeting_service
 
 router = APIRouter(tags=["Calendar & Meetings (Pub/Sub)"])
@@ -22,9 +22,14 @@ router = APIRouter(tags=["Calendar & Meetings (Pub/Sub)"])
 def list_meetings_endpoint(
     project_id: str,
     include_cancelled: bool = Query(default=False),
+    current_user: UserEntity = Depends(get_current_user),
 ) -> list[dict[str, Any]]:
     service = get_calendar_meeting_service()
-    return service.list_meetings(project_id, include_cancelled=bool(include_cancelled))
+    return service.list_meetings(
+        project_id,
+        actor_id=current_user.id,
+        include_cancelled=bool(include_cancelled),
+    )
 
 
 @router.post(
@@ -99,9 +104,13 @@ def trigger_meeting_reminder_endpoint(
     "/projects/{project_id}/meetings/{meeting_id}/ics",
     summary="Tải tệp lịch chuẩn iCalendar (.ics) của cuộc họp",
 )
-def export_meeting_ics_endpoint(project_id: str, meeting_id: str) -> PlainTextResponse:
+def export_meeting_ics_endpoint(
+    project_id: str,
+    meeting_id: str,
+    current_user: UserEntity = Depends(get_current_user_or_query_token),
+) -> PlainTextResponse:
     service = get_calendar_meeting_service()
-    ics_text = service.export_meeting_ics(project_id, meeting_id)
+    ics_text = service.export_meeting_ics(project_id, meeting_id, actor_id=current_user.id)
     return PlainTextResponse(
         content=ics_text,
         media_type="text/calendar",

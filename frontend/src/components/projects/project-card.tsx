@@ -1,5 +1,6 @@
 // Faithful project card from Stitch, with semantic links and accessible menus.
 import {
+  Badge,
   Box,
   Button,
   Flex,
@@ -31,6 +32,15 @@ export function ProjectCard({
   onSettings: (project: ProjectSummary) => void;
 }) {
   const accent = projectAccents[project.accent];
+  const currentRole = project.currentUserRole ?? "member";
+  const canEdit = currentRole === "owner" || currentRole === "admin";
+  const canDelete = currentRole === "owner";
+  const roleLabel =
+    currentRole === "owner"
+      ? "Owner"
+      : currentRole === "admin"
+        ? "Admin"
+        : "Member";
   const rows = [
     {
       icon: "view_kanban",
@@ -139,52 +149,72 @@ export function ProjectCard({
                 <Text fontSize="10px" lineHeight="15px" color="shell.muted">
                   {project.tag}
                 </Text>
+                <Badge
+                  bg={currentRole === "owner" ? "shell.amberBg" : "shell.card"}
+                  color={currentRole === "owner" ? "shell.amberText" : "shell.muted"}
+                  borderWidth="1px"
+                  borderColor={
+                    currentRole === "owner" ? "shell.amberBorder" : "shell.border"
+                  }
+                  rounded="full"
+                  px="1.5"
+                  fontSize="9.5px"
+                  fontWeight="600"
+                >
+                  {roleLabel}
+                </Badge>
               </HStack>
             </Box>
           </HStack>
-          <Menu.Root
-            onSelect={({ value }) =>
-              value === "delete" ? onDelete(project) : onSettings(project)
-            }
-          >
-            <Menu.Trigger asChild>
-              <Button
-                aria-label={`Tùy chọn ${project.name}`}
-                {...catalogButton}
-                variant="ghost"
-                p="1"
-                minH="36px"
-                borderWidth="0"
-                bg="transparent"
-                color="shell.muted"
-              >
-                <ShellIcon name="more_horiz" size={18} />
-              </Button>
-            </Menu.Trigger>
-            <Portal>
-              <Menu.Positioner>
-                <Menu.Content
-                  minW="176px"
-                  bg="shell.card"
-                  color="shell.fg"
-                  borderColor="shell.border"
-                  rounded="12px"
-                  p="1.5"
-                  fontSize="12px"
+          {(canEdit || canDelete) && (
+            <Menu.Root
+              onSelect={({ value }) =>
+                value === "delete" ? onDelete(project) : onSettings(project)
+              }
+            >
+              <Menu.Trigger asChild>
+                <Button
+                  aria-label={`Tùy chọn ${project.name}`}
+                  {...catalogButton}
+                  variant="ghost"
+                  p="1"
+                  minH="36px"
+                  borderWidth="0"
+                  bg="transparent"
+                  color="shell.muted"
                 >
-                  <Menu.Item value="settings">
-                    <ShellIcon name="tune" size={14} />
-                    Cài đặt dự án
-                  </Menu.Item>
-                  <Menu.Separator />
-                  <Menu.Item value="delete" color="shell.unread">
-                    <ShellIcon name="delete_forever" size={14} />
-                    Xóa dự án
-                  </Menu.Item>
-                </Menu.Content>
-              </Menu.Positioner>
-            </Portal>
-          </Menu.Root>
+                  <ShellIcon name="more_horiz" size={18} />
+                </Button>
+              </Menu.Trigger>
+              <Portal>
+                <Menu.Positioner>
+                  <Menu.Content
+                    minW="176px"
+                    bg="shell.card"
+                    color="shell.fg"
+                    borderColor="shell.border"
+                    rounded="12px"
+                    p="1.5"
+                    fontSize="12px"
+                  >
+                    {canEdit && (
+                      <Menu.Item value="settings">
+                        <ShellIcon name="tune" size={14} />
+                        Cài đặt dự án
+                      </Menu.Item>
+                    )}
+                    {canEdit && canDelete && <Menu.Separator />}
+                    {canDelete && (
+                      <Menu.Item value="delete" color="shell.unread">
+                        <ShellIcon name="delete_forever" size={14} />
+                        Xóa dự án
+                      </Menu.Item>
+                    )}
+                  </Menu.Content>
+                </Menu.Positioner>
+              </Portal>
+            </Menu.Root>
+          )}
         </Flex>
         <Text
           fontSize="12px"
@@ -303,20 +333,22 @@ export function ProjectCard({
           )}
         </HStack>
         <HStack gap="1.5">
-          <Button
-            aria-label={`Xóa dự án ${project.name}`}
-            {...catalogButton}
-            variant="ghost"
-            bg="transparent"
-            borderWidth="0"
-            p="2"
-            minH="40px"
-            color="shell.muted"
-            _hover={{ color: "shell.unread", bg: "#ef44441a" }}
-            onClick={() => onDelete(project)}
-          >
-            <ShellIcon name="delete" size={16} />
-          </Button>
+          {canDelete && (
+            <Button
+              aria-label={`Xóa dự án ${project.name}`}
+              {...catalogButton}
+              variant="ghost"
+              bg="transparent"
+              borderWidth="0"
+              p="2"
+              minH="40px"
+              color="shell.muted"
+              _hover={{ color: "shell.unread", bg: "#ef44441a" }}
+              onClick={() => onDelete(project)}
+            >
+              <ShellIcon name="delete" size={16} />
+            </Button>
+          )}
           <Button
             asChild
             {...catalogPrimary}

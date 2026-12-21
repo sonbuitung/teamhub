@@ -40,6 +40,7 @@ const rsvpBadge: Record<RsvpStatus, { label: string; bg: string; color: string }
 export function MeetingDetailDialog({
   projectId,
   meeting,
+  canManage = true,
   onClose,
   onRsvp,
   onRemind,
@@ -48,6 +49,7 @@ export function MeetingDetailDialog({
 }: {
   projectId: string;
   meeting: CalendarMeetingEvent | null;
+  canManage?: boolean;
   onClose: () => void;
   onRsvp: (meetingId: string, status: RsvpStatus) => void | Promise<void>;
   onRemind: (meetingId: string) => Promise<{
@@ -278,24 +280,26 @@ export function MeetingDetailDialog({
                       {t("calendar.remindNow")}
                     </Button>
                   </HStack>
-                  <HStack gap="2">
-                    <Button
-                      size="xs"
-                      {...modalGhostButtonProps}
-                      color="shell.unread"
-                      _hover={{ bg: "#ef44441f", color: "#fca5a5" }}
-                      onClick={() => void onCancel(meeting.id)}
-                    >
-                      {t("calendar.cancelMeeting")}
-                    </Button>
-                    <Button
-                      size="xs"
-                      {...modalPrimaryButtonProps}
-                      onClick={() => onEdit(meeting)}
-                    >
-                      Sửa
-                    </Button>
-                  </HStack>
+                  {canManage && (
+                    <HStack gap="2">
+                      <Button
+                        size="xs"
+                        {...modalGhostButtonProps}
+                        color="shell.unread"
+                        _hover={{ bg: "#ef44441f", color: "#fca5a5" }}
+                        onClick={() => void onCancel(meeting.id)}
+                      >
+                        {t("calendar.cancelMeeting")}
+                      </Button>
+                      <Button
+                        size="xs"
+                        {...modalPrimaryButtonProps}
+                        onClick={() => onEdit(meeting)}
+                      >
+                        Sửa
+                      </Button>
+                    </HStack>
+                  )}
                 </Dialog.Footer>
 
                 <Dialog.CloseTrigger asChild position="absolute" top="3.5" right="4">

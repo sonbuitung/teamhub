@@ -1,10 +1,11 @@
-// Live workspace and project catalog store backed by FastAPI + TanStack Query.
+// Live workspace and project catalog store backed by FastAPI + TanStack Query (scoped to current user).
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { projectsApi } from "@/lib/api";
-import { getFallbackStore } from "@/lib/fallback-store";
+import { getFallbackUserProjects } from "@/lib/fallback-store";
 import { PROJECTS_QUERY_KEY, WORKSPACE_QUERY_KEY } from "@/lib/query-keys";
 import { workspace as defaultWorkspace } from "@/mocks/workspace";
+import { useAuth } from "./auth-context";
 import type { ProjectSummary } from "./types";
 import {
   WorkspaceContext,
@@ -13,11 +14,13 @@ import {
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  const { isAuthenticated, user } = useAuth();
   const [catalogFilter, setCatalogFilter] = useState<CatalogQuickFilter>("all");
 
   const workspaceQuery = useQuery({
     queryKey: WORKSPACE_QUERY_KEY,
     queryFn: () => projectsApi.getCurrentWorkspace(),
+    enabled: isAuthenticated,
   });
 
   const projectsQuery = useQuery({
@@ -26,15 +29,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const res = await projectsApi.list({ includeArchived: true });
       return res.items;
     },
+    enabled: isAuthenticated,
     initialData:
-      import.meta.env.MODE === "test"
-        ? () => [...getFallbackStore().projects]
+      import.meta.env.MODE === "test" && isAuthenticated && user
+        ? () => getFallbackUserProjects(user.id)
         : undefined,
   });
 
   const projects = useMemo(
-    () => projectsQuery.data ?? [],
-    [projectsQuery.data],
+    () => (isAuthenticated ? (projectsQuery.data ?? []) : []),
+    [isAuthenticated, projectsQuery.data],
   );
   const workspace = workspaceQuery.data ?? defaultWorkspace;
 

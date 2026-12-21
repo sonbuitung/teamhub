@@ -336,25 +336,33 @@ class TeamHubApplication:
 
     # Giải nén giá trị mặc định từ FastAPI Depends/Query/Header khi chạy dispatch() nội bộ
     @staticmethod
-    def _resolve_param_default(param: inspect.Parameter, req_headers: dict[str, str]) -> tuple[bool, Any]:
+    def _resolve_param_default(
+        param: inspect.Parameter,
+        req_headers: dict[str, str],
+        query_params: dict[str, Any] | None = None,
+    ) -> tuple[bool, Any]:
         default = param.default
         if default is inspect.Parameter.empty:
             return False, None
+        qparams = query_params or {}
+
+        def _invoke_dependency(dep_fn: Callable[..., Any]) -> Any:
+            dep_sig = inspect.signature(dep_fn)
+            dep_kwargs: dict[str, Any] = {}
+            if "authorization" in dep_sig.parameters:
+                dep_kwargs["authorization"] = req_headers.get("authorization")
+            if "token" in dep_sig.parameters:
+                dep_kwargs["token"] = qparams.get("token")
+            return dep_fn(**dep_kwargs)
 
         # FastAPI Depends(fn) giữ hàm tại thuộc tính .dependency
         dependency = getattr(default, "dependency", None)
         if callable(dependency):
-            dep_sig = inspect.signature(dependency)
-            if "authorization" in dep_sig.parameters:
-                return True, dependency(authorization=req_headers.get("authorization"))
-            return True, dependency()
+            return True, _invoke_dependency(dependency)
 
         # Fallback Depends(fn) ở chế độ stdlib trả về trực tiếp callable
         if callable(default):
-            dep_sig = inspect.signature(default)
-            if "authorization" in dep_sig.parameters:
-                return True, default(authorization=req_headers.get("authorization"))
-            return True, default()
+            return True, _invoke_dependency(default)
 
         # FastAPI Query(default=...) / Header(default=...) giữ giá trị tại thuộc tính .default
         if hasattr(default, "default"):
@@ -410,7 +418,7 @@ class TeamHubApplication:
                         else:
                             call_kwargs[param_name] = body
                     else:
-                        has_val, resolved = self._resolve_param_default(param, req_headers)
+                        has_val, resolved = self._resolve_param_default(param, req_headers, query_params)
                         if has_val:
                             call_kwargs[param_name] = resolved
 

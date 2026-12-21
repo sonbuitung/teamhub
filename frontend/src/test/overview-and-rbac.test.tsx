@@ -66,4 +66,81 @@ describe("Project Overview Analytics and Members/RBAC", () => {
       ).toBeVisible(),
     );
   });
+
+  it("isolates a newly registered member from unjoined projects and hides admin/owner controls", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes initialUser={null} />, "/register");
+
+    await user.type(screen.getByLabelText("Họ và tên"), "Nguyễn Thành Viên");
+    await user.type(screen.getByLabelText("Email"), "new.member@sis.hust.edu.vn");
+    await user.type(screen.getByLabelText("Mật khẩu"), "Password123!");
+    await user.click(screen.getByRole("button", { name: "Đăng ký tài khoản" }));
+
+    expect(
+      await screen.findByText(/Bạn chưa tham gia dự án nào/),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("article", { name: "E-commerce Flutter" }),
+    ).not.toBeInTheDocument();
+
+    // Join only E-commerce Flutter via invite code
+    const joinButtons = screen.getAllByRole("button", {
+      name: /Tham gia bằng mã mời/,
+    });
+    await user.click(joinButtons[0]);
+    const dialog = await screen.findByRole("dialog", {
+      name: "Tham gia bằng mã mời",
+    });
+    await user.type(within(dialog).getByLabelText("Mã mời"), "INV-TEAMHUB-EC");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Tham gia ngay" }),
+    );
+
+    // Lands on Kanban board as a regular member: cannot see Admin/Owner "Thêm cột" control
+    expect(
+      await screen.findByRole("heading", { name: "E-commerce Flutter" }),
+    ).toBeVisible();
+    await screen.findByRole("heading", { name: "Cần làm (To Do)" });
+    expect(
+      screen.queryByRole("button", { name: /Thêm cột/ }),
+    ).not.toBeInTheDocument();
+
+    // Back to /projects: sees only E-commerce Flutter with Member role and no edit/delete controls
+    await user.click(screen.getByRole("link", { name: "Dự án" }));
+    const card = await screen.findByRole("article", {
+      name: "E-commerce Flutter",
+    });
+    expect(within(card).getByText("Member")).toBeVisible();
+    expect(
+      within(card).queryByRole("button", { name: /Xóa dự án/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(card).queryByRole("button", { name: /Tùy chọn/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("article", { name: "SmartLib Thư Viện" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("blocks direct navigation to an unjoined project URL", async () => {
+    renderWithProviders(
+      <AppRoutes
+        initialUser={{
+          id: "user-outsider",
+          email: "outsider@sis.hust.edu.vn",
+          full_name: "Người Ngoài",
+          initials: "NN",
+          system_role: "member",
+          avatar_index: 1,
+          preferred_language: "vi",
+          is_online: true,
+          created_at: "2026-05-01T00:00:00Z",
+        }}
+      />,
+      "/projects/teamhub/board",
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Không tìm thấy trang" }),
+    ).toBeVisible();
+  });
 });
