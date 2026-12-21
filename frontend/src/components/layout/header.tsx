@@ -21,6 +21,9 @@ import { NotificationsPopover } from "./notifications-popover";
 import { ProfileDialog } from "./profile-dialog";
 import { ShellIcon } from "./shell-primitives";
 
+// Screens that already render their own create action hide the duplicate header quick-create button.
+const SCREENS_WITH_LOCAL_CREATE = ["/board", "/calendar", "/chat"];
+
 export function Header({
   onOpen,
   triggerRef,
@@ -35,6 +38,8 @@ export function Header({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const hub = !projectId;
+  const showQuickCreate =
+    !hub && !SCREENS_WITH_LOCAL_CREATE.some((suffix) => pathname.endsWith(suffix));
   const radius = hub || pathname.endsWith("/chat") ? "12px" : "8px";
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -58,19 +63,10 @@ export function Header({
     return () => window.removeEventListener("keydown", focusSearch);
   }, []);
 
+  // Quick-create from screens without a local create button (e.g. Overview) opens task creation on the board.
   function handleQuickCreate() {
-    if (pathname.endsWith("/board")) {
-      window.dispatchEvent(new Event("teamhub:create-task"));
-    } else if (pathname.endsWith("/calendar")) {
-      window.dispatchEvent(new Event("teamhub:create-meeting"));
-    } else if (pathname.endsWith("/chat")) {
-      window.dispatchEvent(new Event("teamhub:create-channel"));
-    } else if (projectId) {
-      navigate(`/projects/${projectId}/board`);
-      window.setTimeout(() => {
-        window.dispatchEvent(new Event("teamhub:create-task"));
-      }, 60);
-    }
+    if (!projectId) return;
+    navigate(`/projects/${projectId}/board`, { state: { openCreateTask: true } });
   }
 
   async function handleLogout() {
@@ -231,7 +227,7 @@ export function Header({
         </HStack>
 
         <HStack gap={{ base: "1", md: "2.5" }} flexShrink="0">
-          {!hub && (
+          {showQuickCreate && (
             <>
               <Button
                 bg="shell.amber"

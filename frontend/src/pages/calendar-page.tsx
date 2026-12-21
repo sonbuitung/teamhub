@@ -489,17 +489,6 @@ export function CalendarPage() {
   }, [view]);
 
   useEffect(() => {
-    const open = () => {
-      setEditingMeeting(null);
-      setCreateTimeRange(null);
-      setCreateDate(anchorDate);
-      setCreating(true);
-    };
-    window.addEventListener("teamhub:create-meeting", open);
-    return () => window.removeEventListener("teamhub:create-meeting", open);
-  }, [anchorDate]);
-
-  useEffect(() => {
     if (!toastMsg) return;
     const timer = window.setTimeout(() => setToastMsg(""), 3500);
     return () => window.clearTimeout(timer);

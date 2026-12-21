@@ -61,9 +61,21 @@ describe("Workspace screens (Board & Chat)", () => {
     ).toBeVisible();
   });
 
-  it("opens task creation from the shell header", async () => {
+  it.each([
+    "/projects",
+    "/projects/teamhub/board",
+    "/projects/teamhub/calendar",
+    "/projects/teamhub/chat",
+  ])("hides the duplicate header create button on %s", async (route) => {
+    renderWithProviders(<AppRoutes />, route);
+    expect(
+      screen.queryByRole("button", { name: "Tạo mới" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows header create button on overview and opens task creation on the board", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/overview");
     await user.click(screen.getByRole("button", { name: "Tạo mới" }));
     expect(
       await screen.findByRole("dialog", { name: "Thêm công việc mới" }),

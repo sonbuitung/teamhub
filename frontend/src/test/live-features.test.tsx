@@ -29,7 +29,23 @@ describe("Extended interactive workspace features", () => {
     ).toBeVisible();
   });
 
-  it("creates a custom Kanban column dynamically", async () => {
+  it("renders colored Kanban column headers matching each column accent", async () => {
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
+    await screen.findByRole("heading", { name: "Cần làm (To Do)" });
+    const expected: [string, string][] = [
+      ["Cần làm (To Do)", "#f59e0b"],
+      ["Đang thực hiện (In Progress)", "#38bdf8"],
+      ["Review & QA", "#a78bfa"],
+      ["Hoàn thành (Done)", "#34d399"],
+    ];
+    for (const [title, hex] of expected) {
+      const col = screen.getByRole("region", { name: title });
+      const header = col.querySelector("[data-column-accent]");
+      expect(header).toHaveAttribute("data-column-accent", hex);
+    }
+  });
+
+  it("creates a custom Kanban column with a free custom hex color and validates invalid hex", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
     await screen.findByRole("heading", { name: "Cần làm (To Do)" });
@@ -38,10 +54,26 @@ describe("Extended interactive workspace features", () => {
       name: "Thêm cột trạng thái mới",
     });
     await user.type(within(dialog).getByLabelText("Tên cột"), "Triển khai UAT");
+
+    // Verify invalid hex is rejected before saving
+    const hexInput = within(dialog).getByLabelText("Mã màu hex");
+    await user.clear(hexInput);
+    await user.type(hexInput, "#zzzzzz");
     await user.click(within(dialog).getByRole("button", { name: "Lưu cột" }));
     expect(
-      await screen.findByRole("heading", { name: "Triển khai UAT" }),
+      await within(dialog).findByText(/Mã màu không hợp lệ/),
     ).toBeVisible();
+
+    // Pick a free custom hex color not in the old 4-color list
+    await user.clear(hexInput);
+    await user.type(hexInput, "#e11d48");
+    await user.click(within(dialog).getByRole("button", { name: "Lưu cột" }));
+
+    const newCol = await screen.findByRole("region", { name: "Triển khai UAT" });
+    expect(newCol.querySelector("[data-column-accent]")).toHaveAttribute(
+      "data-column-accent",
+      "#e11d48",
+    );
   });
 
   it("supports replying, inline editing, recalling own chat message, and starting a DM", async () => {

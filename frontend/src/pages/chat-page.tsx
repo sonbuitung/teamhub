@@ -110,13 +110,6 @@ export function ChatPage() {
     [messagesQuery.data, user?.id],
   );
 
-  // Listen for Header quick-create channel event
-  useEffect(() => {
-    const open = () => setChannelDialogOpen(true);
-    window.addEventListener("teamhub:create-channel", open);
-    return () => window.removeEventListener("teamhub:create-channel", open);
-  }, []);
-
   // Mark channel as read whenever active channel changes or new messages arrive
   useEffect(() => {
     if (!activeChannel) return;
