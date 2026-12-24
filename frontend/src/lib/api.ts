@@ -590,7 +590,7 @@ export const tasksApi = {
 
   createColumn(
     projectId: string,
-    payload: { title: string; key?: string; accentColor?: string },
+    payload: { title: string; key?: string; accentColor?: string; wipLimit?: number | null },
   ): Promise<KanbanColumn> {
     return requestJson(
       `/api/v1/projects/${projectId}/columns`,
@@ -604,6 +604,7 @@ export const tasksApi = {
           key: payload.key ?? payload.title.toLowerCase().replace(/\s+/g, "_"),
           title: payload.title,
           accent_color: payload.accentColor ?? "amber",
+          wip_limit: payload.wipLimit ?? null,
         };
         cols.push(created);
         return created;
@@ -614,7 +615,7 @@ export const tasksApi = {
   updateColumn(
     projectId: string,
     columnId: string,
-    payload: { title?: string; accentColor?: string },
+    payload: { title?: string; accentColor?: string; wipLimit?: number | null },
   ): Promise<KanbanColumn> {
     return requestJson(
       `/api/v1/projects/${projectId}/columns/${columnId}`,
@@ -624,6 +625,7 @@ export const tasksApi = {
         const col = cols.find((c) => c.id === columnId)!;
         if (payload.title) col.title = payload.title;
         if (payload.accentColor) col.accent_color = payload.accentColor;
+        if ("wipLimit" in payload) col.wip_limit = payload.wipLimit ?? null;
         return { ...col };
       },
     );
@@ -724,6 +726,21 @@ export const tasksApi = {
           assignee: payload.assignee,
           deadline: payload.deadline,
           labels: payload.labels ?? [],
+          subtasks: [],
+          subtaskCompletedCount: 0,
+          subtaskTotalCount: 0,
+          attachments: [],
+          attachmentCount: 0,
+          activities: [
+            {
+              id: `act-${crypto.randomUUID().slice(0, 8)}`,
+              actor_id: store.currentUser.id,
+              actor_name: store.currentUser.full_name,
+              action: "created",
+              detail: `Đã tạo công việc mới`,
+              created_at: new Date().toISOString(),
+            },
+          ],
           isCompleted: payload.column === doneIdx,
           commentCount: 0,
           createdBy: store.currentUser.id,
@@ -827,8 +844,212 @@ export const tasksApi = {
         };
         store.comments[taskId] = [...(store.comments[taskId] ?? []), comment];
         const task = store.tasks.find((t) => t.id === taskId);
-        if (task) task.commentCount = store.comments[taskId].length;
+        if (task) {
+          task.commentCount = store.comments[taskId].length;
+          task.activities = [
+            ...(task.activities ?? []),
+            {
+              id: `act-${crypto.randomUUID().slice(0, 8)}`,
+              actor_id: store.currentUser.id,
+              actor_name: store.currentUser.full_name,
+              action: "commented",
+              detail: "Đã thêm bình luận mới",
+              created_at: new Date().toISOString(),
+            },
+          ];
+        }
         return comment;
+      },
+    );
+  },
+
+  addSubtask(projectId: string, taskId: string, title: string): Promise<TaskItem> {
+    return requestJson(
+      `/api/v1/projects/${projectId}/tasks/${taskId}/subtasks`,
+      { method: "POST", body: JSON.stringify({ title }) },
+      () => {
+        const store = getFallbackStore();
+        const task = store.tasks.find((t) => t.id === taskId)!;
+        const nextSubtasks = [
+          ...(task.subtasks ?? []),
+          { id: `sub-${crypto.randomUUID().slice(0, 8)}`, title, done: false },
+        ];
+        task.subtasks = nextSubtasks;
+        task.subtaskTotalCount = nextSubtasks.length;
+        task.subtaskCompletedCount = nextSubtasks.filter((s) => s.done).length;
+        task.activities = [
+          ...(task.activities ?? []),
+          {
+            id: `act-${crypto.randomUUID().slice(0, 8)}`,
+            actor_id: store.currentUser.id,
+            actor_name: store.currentUser.full_name,
+            action: "subtask_added",
+            detail: `Thêm công việc con: '${title}'`,
+            created_at: new Date().toISOString(),
+          },
+        ];
+        return { ...task };
+      },
+    );
+  },
+
+  updateSubtask(
+    projectId: string,
+    taskId: string,
+    subtaskId: string,
+    payload: { title?: string; done?: boolean },
+  ): Promise<TaskItem> {
+    return requestJson(
+      `/api/v1/projects/${projectId}/tasks/${taskId}/subtasks/${subtaskId}`,
+      { method: "PATCH", body: JSON.stringify(payload) },
+      () => {
+        const store = getFallbackStore();
+        const task = store.tasks.find((t) => t.id === taskId)!;
+        const nextSubtasks = (task.subtasks ?? []).map((item) =>
+          item.id === subtaskId ? { ...item, ...payload } : item,
+        );
+        task.subtasks = nextSubtasks;
+        task.subtaskTotalCount = nextSubtasks.length;
+        task.subtaskCompletedCount = nextSubtasks.filter((s) => s.done).length;
+        if (payload.done !== undefined) {
+          const target = nextSubtasks.find((s) => s.id === subtaskId);
+          task.activities = [
+            ...(task.activities ?? []),
+            {
+              id: `act-${crypto.randomUUID().slice(0, 8)}`,
+              actor_id: store.currentUser.id,
+              actor_name: store.currentUser.full_name,
+              action: "subtask_toggled",
+              detail: `${payload.done ? "Hoàn thành" : "Mở lại"} công việc con: '${target?.title ?? ""}'`,
+              created_at: new Date().toISOString(),
+            },
+          ];
+        }
+        return { ...task };
+      },
+    );
+  },
+
+  deleteSubtask(projectId: string, taskId: string, subtaskId: string): Promise<TaskItem> {
+    return requestJson(
+      `/api/v1/projects/${projectId}/tasks/${taskId}/subtasks/${subtaskId}`,
+      { method: "DELETE" },
+      () => {
+        const store = getFallbackStore();
+        const task = store.tasks.find((t) => t.id === taskId)!;
+        const removed = (task.subtasks ?? []).find((s) => s.id === subtaskId);
+        const nextSubtasks = (task.subtasks ?? []).filter((s) => s.id !== subtaskId);
+        task.subtasks = nextSubtasks;
+        task.subtaskTotalCount = nextSubtasks.length;
+        task.subtaskCompletedCount = nextSubtasks.filter((s) => s.done).length;
+        task.activities = [
+          ...(task.activities ?? []),
+          {
+            id: `act-${crypto.randomUUID().slice(0, 8)}`,
+            actor_id: store.currentUser.id,
+            actor_name: store.currentUser.full_name,
+            action: "subtask_deleted",
+            detail: `Xóa công việc con: '${removed?.title ?? ""}'`,
+            created_at: new Date().toISOString(),
+          },
+        ];
+        return { ...task };
+      },
+    );
+  },
+
+  uploadAttachment(
+    projectId: string,
+    taskId: string,
+    payload: { filename: string; contentType: string; contentBase64: string; size?: number },
+  ): Promise<TaskItem> {
+    return requestJson(
+      `/api/v1/projects/${projectId}/tasks/${taskId}/attachments`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          filename: payload.filename,
+          contentType: payload.contentType,
+          contentBase64: payload.contentBase64,
+        }),
+      },
+      () => {
+        const store = getFallbackStore();
+        const task = store.tasks.find((t) => t.id === taskId)!;
+        const attId = `att-${crypto.randomUUID().slice(0, 8)}`;
+        const nextAttachments = [
+          ...(task.attachments ?? []),
+          {
+            id: attId,
+            filename: payload.filename,
+            contentType: payload.contentType,
+            size: payload.size ?? Math.round((payload.contentBase64.length * 3) / 4),
+            url: `data:${payload.contentType};base64,${payload.contentBase64}`,
+            uploadedBy: store.currentUser.id,
+            uploadedByName: store.currentUser.full_name,
+            uploadedAt: new Date().toISOString(),
+          },
+        ];
+        task.attachments = nextAttachments;
+        task.attachmentCount = nextAttachments.length;
+        task.activities = [
+          ...(task.activities ?? []),
+          {
+            id: `act-${crypto.randomUUID().slice(0, 8)}`,
+            actor_id: store.currentUser.id,
+            actor_name: store.currentUser.full_name,
+            action: "attachment_added",
+            detail: `Đính kèm tệp '${payload.filename}'`,
+            created_at: new Date().toISOString(),
+          },
+        ];
+        return { ...task };
+      },
+    );
+  },
+
+  deleteAttachment(projectId: string, taskId: string, attachmentId: string): Promise<TaskItem> {
+    return requestJson(
+      `/api/v1/projects/${projectId}/tasks/${taskId}/attachments/${attachmentId}`,
+      { method: "DELETE" },
+      () => {
+        const store = getFallbackStore();
+        const task = store.tasks.find((t) => t.id === taskId)!;
+        const removed = (task.attachments ?? []).find((a) => a.id === attachmentId);
+        const nextAttachments = (task.attachments ?? []).filter((a) => a.id !== attachmentId);
+        task.attachments = nextAttachments;
+        task.attachmentCount = nextAttachments.length;
+        task.activities = [
+          ...(task.activities ?? []),
+          {
+            id: `act-${crypto.randomUUID().slice(0, 8)}`,
+            actor_id: store.currentUser.id,
+            actor_name: store.currentUser.full_name,
+            action: "attachment_deleted",
+            detail: `Xóa tệp đính kèm '${removed?.filename ?? ""}'`,
+            created_at: new Date().toISOString(),
+          },
+        ];
+        return { ...task };
+      },
+    );
+  },
+
+  attachmentUrl(rawUrl: string, token: string | null): string {
+    if (rawUrl.startsWith("data:")) return rawUrl;
+    const base = API_BASE ? `${API_BASE}${rawUrl}` : rawUrl;
+    if (!token) return base;
+    const sep = base.includes("?") ? "&" : "?";
+    return `${base}${sep}token=${encodeURIComponent(token)}`;
+  },
+
+  listActivities(projectId: string, taskId: string) {
+    return requestJson(
+      `/api/v1/projects/${projectId}/tasks/${taskId}/activities`,
+      {},
+      () => {
+        const task = getFallbackStore().tasks.find((t) => t.id === taskId);
+        return [...(task?.activities ?? [])].reverse();
       },
     );
   },

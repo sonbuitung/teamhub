@@ -216,6 +216,7 @@ def seed_initial_data(store: DatabaseStore) -> None:
                 key=col_key,
                 title=col_title,
                 accent_color=col_accent,
+                wip_limit=3 if col_key == "in_progress" else None,
             )
             for idx, (col_key, col_title, col_accent) in enumerate(DEFAULT_KANBAN_COLUMNS)
         ]
@@ -252,6 +253,21 @@ def seed_initial_data(store: DatabaseStore) -> None:
             assignee_name="Lê Minh Triết (Lead)",
             deadline="2024-05-22",
             labels=["Auth", "Backend"],
+            subtasks=[
+                {"id": "sub-101-1", "title": "Cấu hình Google OAuth Client ID & Redirect URI", "done": True},
+                {"id": "sub-101-2", "title": "Xác thực ID Token và cấp phát JWT Access/Refresh", "done": False},
+                {"id": "sub-101-3", "title": "Viết unit test cho luồng đăng nhập Google", "done": False},
+            ],
+            activities=[
+                {
+                    "id": "act-101-1",
+                    "actor_id": "user-hoang-long",
+                    "actor_name": "Hoàng Long",
+                    "action": "created",
+                    "detail": "Đã tạo công việc trong cột 'Cần làm (To Do)'",
+                    "created_at": "2026-05-18T09:00:00Z",
+                },
+            ],
             is_completed=False,
             created_by="user-hoang-long",
         ),
@@ -267,6 +283,29 @@ def seed_initial_data(store: DatabaseStore) -> None:
             assignee_name="Hoàng Long",
             deadline="2024-05-24",
             labels=["Payment", "API"],
+            subtasks=[
+                {"id": "sub-102-1", "title": "Tạo endpoint nhận IPN callback và kiểm tra HMAC-SHA512", "done": True},
+                {"id": "sub-102-2", "title": "Đối soát mã phản hồi giao dịch và cập nhật trạng thái đơn hàng", "done": True},
+                {"id": "sub-102-3", "title": "Bổ sung cơ chế chống trùng lặp giao dịch (idempotency)", "done": False},
+            ],
+            activities=[
+                {
+                    "id": "act-102-1",
+                    "actor_id": "user-hoang-long",
+                    "actor_name": "Hoàng Long",
+                    "action": "created",
+                    "detail": "Đã tạo công việc trong cột 'Cần làm (To Do)'",
+                    "created_at": "2026-05-18T09:10:00Z",
+                },
+                {
+                    "id": "act-102-2",
+                    "actor_id": "user-hoang-long",
+                    "actor_name": "Hoàng Long",
+                    "action": "moved",
+                    "detail": "Chuyển từ 'Cần làm (To Do)' sang 'Đang thực hiện (In Progress)'",
+                    "created_at": "2026-05-19T08:30:00Z",
+                },
+            ],
             is_completed=False,
             created_by="user-hoang-long",
         ),
@@ -282,6 +321,20 @@ def seed_initial_data(store: DatabaseStore) -> None:
             assignee_name="Lã Thanh Tùng",
             deadline="2024-05-25",
             labels=["UI/UX", "Performance"],
+            subtasks=[
+                {"id": "sub-103-1", "title": "Cấu hình DragOverlay và PointerSensor distance=6px", "done": True},
+                {"id": "sub-103-2", "title": "Áp dụng Optimistic UI với TanStack Query setQueryData", "done": True},
+            ],
+            activities=[
+                {
+                    "id": "act-103-1",
+                    "actor_id": "user-minh-triet",
+                    "actor_name": "Lê Minh Triết (Lead)",
+                    "action": "created",
+                    "detail": "Đã tạo công việc trong cột 'Review & QA'",
+                    "created_at": "2026-05-18T11:00:00Z",
+                },
+            ],
             is_completed=False,
             created_by="user-minh-triet",
         ),

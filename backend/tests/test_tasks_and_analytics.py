@@ -6,6 +6,8 @@ và tổng hợp báo cáo thống kê tiến độ dự án (số task theo tr�
 
 from __future__ import annotations
 
+import base64
+
 from tests.conftest import BackendTestCase
 
 
@@ -88,3 +90,107 @@ class TestTasksAndAnalytics(BackendTestCase):
         self.assertEqual(report["overdue_tasks"][0]["id"], "task-ec-101")
         self.assertEqual(len(report["status_breakdown"]), 4)
         self.assertGreaterEqual(len(report["member_contributions"]), 5)
+
+    def test_subtasks_attachments_activities_and_wip_limit(self) -> None:
+        # 1. Tạo cột Kanban kèm giới hạn WIP = 2 và kiểm tra lỗi giá trị không hợp lệ
+        bad_wip_status, _ = self.app.dispatch(
+            "POST",
+            "/api/v1/projects/teamhub/columns",
+            body={"title": "Invalid WIP", "wipLimit": 150},
+            headers=self.owner_headers,
+        )
+        self.assertEqual(bad_wip_status, 422)
+
+        col_status, created_col = self.app.dispatch(
+            "POST",
+            "/api/v1/projects/teamhub/columns",
+            body={"title": "Kiểm thử WIP", "accentColor": "#f43f5e", "wipLimit": 2},
+            headers=self.owner_headers,
+        )
+        self.assertEqual(col_status, 201)
+        self.assertEqual(created_col["wip_limit"], 2)
+
+        upd_col_status, updated_col = self.app.dispatch(
+            "PATCH",
+            f"/api/v1/projects/teamhub/columns/{created_col['id']}",
+            body={"wipLimit": None},
+            headers=self.owner_headers,
+        )
+        self.assertEqual(upd_col_status, 200)
+        self.assertIsNone(updated_col["wip_limit"])
+
+        # 2. Thêm, đánh dấu hoàn thành và xóa công việc con (subtasks) trên task-ec-102
+        add_sub_status, task_after_add = self.app.dispatch(
+            "POST",
+            "/api/v1/projects/teamhub/tasks/task-ec-102/subtasks",
+            body={"title": "Kiểm thử timeout kết nối cổng VNPay"},
+            headers=self.owner_headers,
+        )
+        self.assertEqual(add_sub_status, 201)
+        self.assertEqual(task_after_add["subtaskTotalCount"], 4)
+        added_sub = task_after_add["subtasks"][-1]
+        self.assertFalse(added_sub["done"])
+
+        toggle_status, task_after_toggle = self.app.dispatch(
+            "PATCH",
+            f"/api/v1/projects/teamhub/tasks/task-ec-102/subtasks/{added_sub['id']}",
+            body={"done": True},
+            headers=self.owner_headers,
+        )
+        self.assertEqual(toggle_status, 200)
+        self.assertEqual(task_after_toggle["subtaskCompletedCount"], 3)
+
+        del_sub_status, task_after_del = self.app.dispatch(
+            "DELETE",
+            f"/api/v1/projects/teamhub/tasks/task-ec-102/subtasks/{added_sub['id']}",
+            headers=self.owner_headers,
+        )
+        self.assertEqual(del_sub_status, 200)
+        self.assertEqual(task_after_del["subtaskTotalCount"], 3)
+
+        # 3. Tải lên, tải xuống (raw bytes) và xóa tệp đính kèm, đồng thời làm sạch tên tệp path traversal
+        raw_payload = b"TeamHub Phase 1 attachment content"
+        up_status, task_after_upload = self.app.dispatch(
+            "POST",
+            "/api/v1/projects/teamhub/tasks/task-ec-102/attachments",
+            body={
+                "filename": "../../spec_v1.txt",
+                "contentType": "text/plain",
+                "contentBase64": base64.b64encode(raw_payload).decode("ascii"),
+            },
+            headers=self.owner_headers,
+        )
+        self.assertEqual(up_status, 201)
+        self.assertEqual(task_after_upload["attachmentCount"], 1)
+        att = task_after_upload["attachments"][0]
+        self.assertEqual(att["filename"], "spec_v1.txt")
+
+        dl_status, dl_bytes = self.app.dispatch(
+            "GET",
+            f"/api/v1/projects/teamhub/tasks/task-ec-102/attachments/{att['id']}",
+            headers=self.owner_headers,
+        )
+        self.assertEqual(dl_status, 200)
+        self.assertEqual(dl_bytes, raw_payload)
+
+        del_att_status, task_after_del_att = self.app.dispatch(
+            "DELETE",
+            f"/api/v1/projects/teamhub/tasks/task-ec-102/attachments/{att['id']}",
+            headers=self.owner_headers,
+        )
+        self.assertEqual(del_att_status, 200)
+        self.assertEqual(task_after_del_att["attachmentCount"], 0)
+
+        # 4. Kiểm tra lịch sử hoạt động (Activity Log) đã ghi đầy đủ các thao tác mới nhất trước
+        act_status, activities = self.app.dispatch(
+            "GET",
+            "/api/v1/projects/teamhub/tasks/task-ec-102/activities",
+            headers=self.owner_headers,
+        )
+        self.assertEqual(act_status, 200)
+        actions = [entry["action"] for entry in activities]
+        self.assertIn("subtask_added", actions)
+        self.assertIn("subtask_toggled", actions)
+        self.assertIn("attachment_added", actions)
+        self.assertIn("attachment_deleted", actions)
+        self.assertEqual(actions[0], "attachment_deleted")

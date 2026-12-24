@@ -25,7 +25,7 @@ try:
         WebSocketDisconnect,
     )
     from fastapi.middleware.cors import CORSMiddleware  # type: ignore[import-not-found]
-    from fastapi.responses import JSONResponse, PlainTextResponse  # type: ignore[import-not-found]
+    from fastapi.responses import JSONResponse, PlainTextResponse, Response  # type: ignore[import-not-found]
 
     FASTAPI_AVAILABLE = True
 except ModuleNotFoundError:
@@ -99,6 +99,22 @@ except ModuleNotFoundError:
             headers: dict[str, str] | None = None,
         ) -> None:
             self.content = content
+            self.status_code = status_code
+            self.media_type = media_type
+            self.headers = headers or {}
+
+    class Response:
+        """Đối tượng phản hồi nhị phân (ví dụ tải hoặc xem trước tệp đính kèm)."""
+
+        def __init__(
+            self,
+            content: bytes = b"",
+            status_code: int = 200,
+            media_type: str = "application/octet-stream",
+            headers: dict[str, str] | None = None,
+        ) -> None:
+            self.body = content if isinstance(content, (bytes, bytearray)) else str(content).encode("utf-8")
+            self.content = self.body
             self.status_code = status_code
             self.media_type = media_type
             self.headers = headers or {}
@@ -436,6 +452,13 @@ class TeamHubApplication:
 
                         return result.status_code, json.loads(result.body.decode("utf-8"))
                     return result.status_code, serialize_payload(getattr(result, "content", None))
+                if isinstance(result, Response):
+                    raw_body = (
+                        bytes(result.body)
+                        if hasattr(result, "body") and isinstance(result.body, (bytes, bytearray))
+                        else bytes(getattr(result, "content", b""))
+                    )
+                    return result.status_code, raw_body
                 return route.status_code, serialize_payload(result)
             except TeamHubError as exc:
                 return exc.status_code, exc.to_dict()
@@ -464,5 +487,6 @@ __all__ = [
     "HTTPException",
     "JSONResponse",
     "PlainTextResponse",
+    "Response",
     "serialize_payload",
 ]

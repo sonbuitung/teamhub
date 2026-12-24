@@ -43,6 +43,7 @@ try:
         Text,
         create_engine,
         delete,
+        inspect as sa_inspect,
         select,
         text,
     )
@@ -121,6 +122,7 @@ def _build_metadata() -> Any:
         Column("key", String(32), nullable=False),
         Column("title", String(80), nullable=False),
         Column("accent_color", String(16), nullable=False, default="amber"),
+        Column("wip_limit", Integer, nullable=True),
     )
 
     Table(
@@ -137,6 +139,9 @@ def _build_metadata() -> Any:
         Column("assignee_name", String(120), nullable=False),
         Column("deadline", String(32), nullable=False),
         Column("labels", JSON, nullable=False, default=list),
+        Column("subtasks", JSON, nullable=False, default=list),
+        Column("attachments", JSON, nullable=False, default=list),
+        Column("activities", JSON, nullable=False, default=list),
         Column("is_completed", Boolean, nullable=False, default=False),
         Column("created_by", String(64), nullable=False),
         Column("created_at", String(64), nullable=False),
@@ -242,6 +247,23 @@ class SQLPersistenceBackend:
         connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
         self.engine = create_engine(database_url, future=True, pool_pre_ping=True, connect_args=connect_args)
         self.metadata.create_all(self.engine)
+        self._ensure_schema_columns()
+
+    # Bổ sung tự động các cột mở rộng (wip_limit, subtasks, attachments, activities) cho CSDL SQLite/PostgreSQL đã tạo trước đó
+    def _ensure_schema_columns(self) -> None:
+        inspector = sa_inspect(self.engine)
+        json_type = "JSONB" if self.engine_label == "postgresql" else "TEXT"
+        migrations = [
+            ("kanban_columns", "wip_limit", "INTEGER"),
+            ("tasks", "subtasks", f"{json_type} NOT NULL DEFAULT '[]'"),
+            ("tasks", "attachments", f"{json_type} NOT NULL DEFAULT '[]'"),
+            ("tasks", "activities", f"{json_type} NOT NULL DEFAULT '[]'"),
+        ]
+        with self.engine.begin() as conn:
+            for table_name, col_name, col_ddl in migrations:
+                existing = {c["name"] for c in inspector.get_columns(table_name)}
+                if col_name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_ddl}"))
 
     # Kiểm tra CSDL đã có dữ liệu hay chưa, nếu có thì nạp toàn bộ 12 bảng vào DatabaseStore
     def load_into_store(self, store: DatabaseStore) -> bool:
@@ -314,6 +336,7 @@ class SQLPersistenceBackend:
                         key=row["key"],
                         title=row["title"],
                         accent_color=row["accent_color"],
+                        wip_limit=int(row["wip_limit"]) if row.get("wip_limit") is not None else None,
                     )
                 )
             for cols in store.kanban_columns.values():
@@ -332,6 +355,9 @@ class SQLPersistenceBackend:
                     assignee_name=row["assignee_name"],
                     deadline=row["deadline"],
                     labels=list(row["labels"] or []),
+                    subtasks=list(row.get("subtasks") or []),
+                    attachments=list(row.get("attachments") or []),
+                    activities=list(row.get("activities") or []),
                     is_completed=bool(row["is_completed"]),
                     created_by=row["created_by"],
                     created_at=row["created_at"],
@@ -524,6 +550,7 @@ class SQLPersistenceBackend:
                                 "key": c.key,
                                 "title": c.title,
                                 "accent_color": c.accent_color,
+                                "wip_limit": c.wip_limit,
                             }
                             for c in all_cols
                         ],
@@ -544,6 +571,9 @@ class SQLPersistenceBackend:
                                 "assignee_name": t.assignee_name,
                                 "deadline": t.deadline,
                                 "labels": list(t.labels),
+                                "subtasks": list(t.subtasks),
+                                "attachments": list(t.attachments),
+                                "activities": list(t.activities),
                                 "is_completed": t.is_completed,
                                 "created_by": t.created_by,
                                 "created_at": t.created_at,

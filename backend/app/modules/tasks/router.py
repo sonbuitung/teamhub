@@ -6,10 +6,11 @@ Tác dụng của file: Khai báo các REST API Endpoint cho phân hệ Bảng c
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
-from app.core.framework import APIRouter, Depends, Query
+from app.core.framework import APIRouter, Depends, Query, Response
 from app.db.base import UserEntity
-from app.modules.auth_users.router import get_current_user
+from app.modules.auth_users.router import get_current_user, get_current_user_or_query_token
 from app.modules.tasks.service import get_task_service
 
 router = APIRouter(tags=["Kanban & Tasks"])
@@ -191,3 +192,122 @@ def add_task_comment_endpoint(
         current_user.full_name,
         payload,
     )
+
+
+@router.post(
+    "/projects/{project_id}/tasks/{task_id}/subtasks",
+    status_code=201,
+    summary="Thêm công việc con (checklist) vào công việc",
+)
+def add_subtask_endpoint(
+    project_id: str,
+    task_id: str,
+    payload: dict[str, Any],
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
+    service = get_task_service()
+    return service.add_subtask(project_id, task_id, current_user.id, payload)
+
+
+@router.patch(
+    "/projects/{project_id}/tasks/{task_id}/subtasks/{subtask_id}",
+    summary="Cập nhật tiêu đề hoặc trạng thái hoàn thành công việc con",
+)
+def update_subtask_endpoint(
+    project_id: str,
+    task_id: str,
+    subtask_id: str,
+    payload: dict[str, Any],
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
+    service = get_task_service()
+    return service.update_subtask(project_id, task_id, subtask_id, current_user.id, payload)
+
+
+@router.delete(
+    "/projects/{project_id}/tasks/{task_id}/subtasks/{subtask_id}",
+    summary="Xóa một công việc con khỏi công việc",
+)
+def delete_subtask_endpoint(
+    project_id: str,
+    task_id: str,
+    subtask_id: str,
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
+    service = get_task_service()
+    return service.delete_subtask(project_id, task_id, subtask_id, current_user.id)
+
+
+@router.post(
+    "/projects/{project_id}/tasks/{task_id}/attachments",
+    status_code=201,
+    summary="Tải lên tệp đính kèm cho công việc (tối đa 10 MB)",
+)
+def upload_attachment_endpoint(
+    project_id: str,
+    task_id: str,
+    payload: dict[str, Any],
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
+    service = get_task_service()
+    return service.upload_attachment(
+        project_id,
+        task_id,
+        current_user.id,
+        current_user.full_name,
+        payload,
+    )
+
+
+@router.get(
+    "/projects/{project_id}/tasks/{task_id}/attachments/{attachment_id}",
+    summary="Tải xuống hoặc xem trước tệp đính kèm của công việc",
+)
+def download_attachment_endpoint(
+    project_id: str,
+    task_id: str,
+    attachment_id: str,
+    current_user: UserEntity = Depends(get_current_user_or_query_token),
+) -> Response:
+    service = get_task_service()
+    raw_bytes, content_type, filename = service.get_attachment_file(
+        project_id,
+        task_id,
+        attachment_id,
+        current_user.id,
+    )
+    disposition = "inline" if content_type.startswith("image/") else "attachment"
+    return Response(
+        content=raw_bytes,
+        media_type=content_type,
+        headers={
+            "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(filename)}",
+        },
+    )
+
+
+@router.delete(
+    "/projects/{project_id}/tasks/{task_id}/attachments/{attachment_id}",
+    summary="Xóa tệp đính kèm khỏi công việc",
+)
+def delete_attachment_endpoint(
+    project_id: str,
+    task_id: str,
+    attachment_id: str,
+    current_user: UserEntity = Depends(get_current_user),
+) -> dict[str, Any]:
+    service = get_task_service()
+    return service.delete_attachment(project_id, task_id, attachment_id, current_user.id)
+
+
+@router.get(
+    "/projects/{project_id}/tasks/{task_id}/activities",
+    summary="Lấy lịch sử hoạt động của công việc (mới nhất trước)",
+)
+def list_task_activities_endpoint(
+    project_id: str,
+    task_id: str,
+    current_user: UserEntity = Depends(get_current_user),
+) -> list[dict[str, Any]]:
+    service = get_task_service()
+    return service.list_activities(project_id, task_id, current_user.id)
