@@ -34,6 +34,7 @@ __pycache__/
 htmlcov/
 /backend/build/
 /backend/.Python
+/backend/uploads/
 
 # Test reports, browser captures and temporary workspace artifacts.
 /output/

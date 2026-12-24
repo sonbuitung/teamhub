@@ -119,4 +119,96 @@ describe("Extended interactive workspace features", () => {
       within(dmSidebar).getAllByRole("button", { name: /Phạm Anh Tuấn/ }),
     ).toHaveLength(1);
   });
+
+  it("manages task subtasks checklist and displays the activity timeline tab", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
+    const taskTitle = await screen.findByRole("heading", {
+      name: /Tích hợp webhook thanh toán VNPay Sandbox/,
+    });
+    await user.click(taskTitle);
+    const dialog = await screen.findByRole("dialog", {
+      name: /Tích hợp webhook thanh toán VNPay Sandbox/,
+    });
+
+    // Seeded task-ec-102 starts with 2/3 subtasks done
+    expect(within(dialog).getByText("Công việc con (2/3)")).toBeVisible();
+
+    // Add a new subtask
+    await user.type(
+      within(dialog).getByLabelText("Tiêu đề công việc con"),
+      "Bổ sung log đối soát giao dịch",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Thêm" }));
+    expect(
+      await within(dialog).findByText("Bổ sung log đối soát giao dịch"),
+    ).toBeVisible();
+    expect(within(dialog).getByText("Công việc con (2/4)")).toBeVisible();
+
+    // Toggle the newly added subtask as completed
+    const newCheckbox = within(dialog).getByRole("checkbox", {
+      name: /Hoàn thành công việc con Bổ sung log đối soát giao dịch/,
+    });
+    await user.click(newCheckbox);
+    await waitFor(() =>
+      expect(within(dialog).getByText("Công việc con (3/4)")).toBeVisible(),
+    );
+
+    // Switch to Activity Log tab and verify logged actions appear in the timeline list
+    await user.click(
+      within(dialog).getByRole("tab", { name: /Lịch sử hoạt động/ }),
+    );
+    const timeline = await within(dialog).findByRole("list", {
+      name: "Dòng thời gian hoạt động",
+    });
+    expect(
+      within(timeline).getByText(/Hoàn thành công việc con: 'Bổ sung log đối soát giao dịch'/),
+    ).toBeVisible();
+  });
+
+  it("shows WIP limit ratio on column header and triggers soft warning when exceeded", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AppRoutes />, "/projects/teamhub/board");
+    await screen.findByRole("heading", { name: "Đang thực hiện (In Progress)" });
+
+    // Seeded In Progress column has wip_limit = 3 with 1 task -> badge 1/3
+    const inProgressCol = screen.getByRole("region", {
+      name: "Đang thực hiện (In Progress)",
+    });
+    expect(within(inProgressCol).getByText("1/3")).toBeVisible();
+
+    // Create a custom column with WIP limit = 1
+    await user.click(screen.getByRole("button", { name: /Thêm cột/ }));
+    const colDialog = await screen.findByRole("dialog", {
+      name: "Thêm cột trạng thái mới",
+    });
+    await user.type(within(colDialog).getByLabelText("Tên cột"), "Chờ triển khai");
+    await user.type(within(colDialog).getByLabelText(/Giới hạn WIP/), "1");
+    await user.click(within(colDialog).getByRole("button", { name: "Lưu cột" }));
+
+    const deployCol = await screen.findByRole("region", { name: "Chờ triển khai" });
+    expect(within(deployCol).getByText("0/1")).toBeVisible();
+
+    // Add 2 tasks into this column -> triggers soft WIP warning without blocking creation
+    for (const taskName of ["Deploy bản 1", "Deploy bản 2"]) {
+      await user.click(
+        within(deployCol).getByRole("button", {
+          name: "Thêm công việc vào Chờ triển khai",
+        }),
+      );
+      const taskModal = await screen.findByRole("dialog", {
+        name: "Thêm công việc mới",
+      });
+      await user.type(within(taskModal).getByLabelText("Tiêu đề công việc"), taskName);
+      await user.click(within(taskModal).getByRole("button", { name: /Tạo thẻ/ }));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    }
+
+    expect(await within(deployCol).findByText("2/1")).toBeVisible();
+    expect(within(deployCol).getByRole("alert")).toHaveTextContent(
+      "Vượt giới hạn WIP (2/1)",
+    );
+  });
 });

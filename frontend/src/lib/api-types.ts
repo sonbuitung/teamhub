@@ -69,8 +69,35 @@ export interface KanbanColumn {
   key: string;
   title: string;
   accent_color: string;
+  wip_limit?: number | null;
   taskCount?: number;
   tasks?: TaskItem[];
+}
+
+export interface TaskSubtask {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export interface TaskAttachment {
+  id: string;
+  filename: string;
+  contentType: string;
+  size: number;
+  url: string;
+  uploadedBy: string;
+  uploadedByName: string;
+  uploadedAt: string;
+}
+
+export interface TaskActivity {
+  id: string;
+  actor_id: string;
+  actor_name: string;
+  action: string;
+  detail: string;
+  created_at: string;
 }
 
 export interface TaskItem {
@@ -85,6 +112,12 @@ export interface TaskItem {
   assignee: string;
   deadline: string;
   labels: string[];
+  subtasks?: TaskSubtask[];
+  subtaskCompletedCount?: number;
+  subtaskTotalCount?: number;
+  attachments?: TaskAttachment[];
+  attachmentCount?: number;
+  activities?: TaskActivity[];
   isCompleted: boolean;
   commentCount: number;
   createdBy: string;

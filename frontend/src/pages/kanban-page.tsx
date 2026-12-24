@@ -68,6 +68,13 @@ function TaskCardContent({
   onClick?: () => void;
 }) {
   const pStyle = priorityBadgeStyle[task.priority] ?? priorityBadgeStyle.medium;
+  const subtaskTotal = task.subtaskTotalCount ?? task.subtasks?.length ?? 0;
+  const subtaskDone =
+    task.subtaskCompletedCount ??
+    (task.subtasks ? task.subtasks.filter((s) => s.done).length : 0);
+  const subtaskPct = subtaskTotal > 0 ? Math.round((subtaskDone / subtaskTotal) * 100) : 0;
+  const attachmentCount = task.attachmentCount ?? task.attachments?.length ?? 0;
+
   return (
     <Box
       p="3.5"
@@ -118,6 +125,34 @@ function TaskCardContent({
           ))}
         </Flex>
       )}
+      {subtaskTotal > 0 && (
+        <Stack gap="1" mb="2.5">
+          <Flex justify="space-between" align="center" fontSize="10.5px">
+            <HStack
+              gap="1"
+              color={subtaskDone === subtaskTotal ? "#34d399" : "shell.muted"}
+              fontFamily="mono"
+              fontWeight="600"
+            >
+              <ShellIcon name="checklist" size={13} />
+              <Text>
+                {subtaskDone}/{subtaskTotal}
+              </Text>
+            </HStack>
+            <Text fontSize="10px" fontFamily="mono" color="shell.subtle">
+              {subtaskPct}%
+            </Text>
+          </Flex>
+          <Box h="4px" bg="shell.panel" rounded="full" overflow="hidden">
+            <Box
+              h="full"
+              w={`${subtaskPct}%`}
+              bg={subtaskDone === subtaskTotal ? "#34d399" : "shell.amber"}
+              transition="width 0.2s ease"
+            />
+          </Box>
+        </Stack>
+      )}
       <Flex
         justify="space-between"
         align="center"
@@ -133,9 +168,15 @@ function TaskCardContent({
             <Text>{task.deadline}</Text>
           </HStack>
           {task.commentCount > 0 && (
-            <HStack gap="0.5">
+            <HStack gap="0.5" title="Bình luận">
               <ShellIcon name="chat_bubble_outline" size={13} />
               <Text>{task.commentCount}</Text>
+            </HStack>
+          )}
+          {attachmentCount > 0 && (
+            <HStack gap="0.5" title="Tệp đính kèm">
+              <ShellIcon name="attach_file" size={13} />
+              <Text>{attachmentCount}</Text>
             </HStack>
           )}
         </HStack>
@@ -185,6 +226,9 @@ function ColumnDragPreview({
   tasks: TaskItem[];
 }) {
   const accent = getColumnAccentStyles(column.accent_color);
+  const wipLimit = column.wip_limit ?? null;
+  const isOverWip = Boolean(wipLimit && tasks.length > wipLimit);
+  const isAtWip = Boolean(wipLimit && tasks.length === wipLimit);
   return (
     <Flex
       direction="column"
@@ -226,16 +270,23 @@ function ColumnDragPreview({
             {column.title}
           </Text>
           <Badge
-            bg={accent.badgeBg}
-            color="shell.fg"
+            bg={isOverWip ? "#ef44442b" : isAtWip ? "shell.amberBg" : accent.badgeBg}
+            color={isOverWip ? "#fca5a5" : isAtWip ? "shell.amberText" : "shell.fg"}
             borderWidth="1px"
-            borderColor={accent.badgeBorder}
+            borderColor={
+              isOverWip ? "#ef444499" : isAtWip ? "shell.amberBorder" : accent.badgeBorder
+            }
             rounded="full"
             fontFamily="mono"
             fontSize="11px"
             px="2"
+            title={
+              wipLimit
+                ? `Giới hạn WIP: tối đa ${wipLimit} công việc`
+                : `${tasks.length} công việc`
+            }
           >
-            {tasks.length}
+            {wipLimit ? `${tasks.length}/${wipLimit}` : tasks.length}
           </Badge>
         </HStack>
       </Flex>
@@ -295,6 +346,9 @@ function KanbanColumnDropZone({
     data: { type: "column", column },
   });
   const accent = getColumnAccentStyles(column.accent_color);
+  const wipLimit = column.wip_limit ?? null;
+  const isOverWip = Boolean(wipLimit && tasks.length > wipLimit);
+  const isAtWip = Boolean(wipLimit && tasks.length === wipLimit);
 
   const columnStyle = {
     transform: CSS.Translate.toString(transform),
@@ -306,6 +360,7 @@ function KanbanColumnDropZone({
     <Flex
       as="section"
       aria-label={column.title}
+      data-wip-status={isOverWip ? "over" : isAtWip ? "at" : "normal"}
       ref={setNodeRef}
       style={columnStyle}
       direction="column"
@@ -315,7 +370,9 @@ function KanbanColumnDropZone({
       bg="shell.panel"
       borderWidth="1px"
       borderStyle={isDragging ? "dashed" : "solid"}
-      borderColor={isDragging || isOver ? accent.hex : accent.columnBorder}
+      borderColor={
+        isOverWip ? "#ef4444aa" : isDragging || isOver ? accent.hex : accent.columnBorder
+      }
       rounded="16px"
       overflow="hidden"
     >
@@ -370,16 +427,23 @@ function KanbanColumnDropZone({
             {column.title}
           </Heading>
           <Badge
-            bg={accent.badgeBg}
-            color="shell.fg"
+            bg={isOverWip ? "#ef44442b" : isAtWip ? "shell.amberBg" : accent.badgeBg}
+            color={isOverWip ? "#fca5a5" : isAtWip ? "shell.amberText" : "shell.fg"}
             borderWidth="1px"
-            borderColor={accent.badgeBorder}
+            borderColor={
+              isOverWip ? "#ef444499" : isAtWip ? "shell.amberBorder" : accent.badgeBorder
+            }
             rounded="full"
             fontFamily="mono"
             fontSize="11px"
             px="2"
+            title={
+              wipLimit
+                ? `Giới hạn WIP: tối đa ${wipLimit} công việc`
+                : `${tasks.length} công việc`
+            }
           >
-            {tasks.length}
+            {wipLimit ? `${tasks.length}/${wipLimit}` : tasks.length}
           </Badge>
         </HStack>
         <HStack gap="1">
@@ -428,6 +492,26 @@ function KanbanColumnDropZone({
           )}
         </HStack>
       </Flex>
+
+      {isOverWip && wipLimit && (
+        <HStack
+          role="alert"
+          px="3.5"
+          py="1.5"
+          gap="1.5"
+          bg="#ef44441a"
+          borderBottomWidth="1px"
+          borderColor="#ef444440"
+          color="#fca5a5"
+          fontSize="11px"
+          fontWeight="600"
+        >
+          <ShellIcon name="warning" size={14} />
+          <Text>
+            Vượt giới hạn WIP ({tasks.length}/{wipLimit})
+          </Text>
+        </HStack>
+      )}
 
       <Box p="3.5" pt="3" flex="1" display="flex" flexDirection="column">
         <SortableContext
@@ -589,14 +673,19 @@ export function KanbanPage() {
   });
 
   const createColMutation = useMutation({
-    mutationFn: (vals: { title: string; accentColor: string }) =>
+    mutationFn: (vals: { title: string; accentColor: string; wipLimit?: number | null }) =>
       tasksApi.createColumn(projectId, vals),
     onSuccess: syncAll,
   });
 
   const updateColMutation = useMutation({
-    mutationFn: ({ colId, vals }: { colId: string; vals: { title: string; accentColor: string } }) =>
-      tasksApi.updateColumn(projectId, colId, vals),
+    mutationFn: ({
+      colId,
+      vals,
+    }: {
+      colId: string;
+      vals: { title: string; accentColor: string; wipLimit?: number | null };
+    }) => tasksApi.updateColumn(projectId, colId, vals),
     onSuccess: syncAll,
   });
 

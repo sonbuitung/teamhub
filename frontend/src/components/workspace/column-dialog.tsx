@@ -49,6 +49,14 @@ const colSchema = z.object({
     .string()
     .trim()
     .refine(isValidColumnAccent, "Mã màu không hợp lệ (ví dụ: #f59e0b)"),
+  wipLimitText: z
+    .string()
+    .trim()
+    .refine((val) => {
+      if (!val) return true;
+      const num = Number(val);
+      return Number.isInteger(num) && num >= 1 && num <= 99;
+    }, "Giới hạn WIP phải là số nguyên từ 1 đến 99"),
 });
 
 interface ColumnColorPickerProps {
@@ -241,7 +249,11 @@ export function ColumnDialog({
   open: boolean;
   column?: KanbanColumn | null;
   onClose: () => void;
-  onSave: (values: { title: string; accentColor: string }) => void | Promise<void>;
+  onSave: (values: {
+    title: string;
+    accentColor: string;
+    wipLimit: number | null;
+  }) => void | Promise<void>;
 }) {
   const {
     register,
@@ -254,18 +266,25 @@ export function ColumnDialog({
     defaultValues: {
       title: column?.title ?? "",
       accentColor: resolveColumnAccentHex(column?.accent_color ?? DEFAULT_COLUMN_ACCENT_HEX),
+      wipLimitText: column?.wip_limit ? String(column.wip_limit) : "",
     },
   });
 
   const watchedTitle = useWatch({ control, name: "title" });
   const watchedAccent = useWatch({ control, name: "accentColor" });
+  const watchedWip = useWatch({ control, name: "wipLimitText" });
   const previewAccent = getColumnAccentStyles(watchedAccent);
+  const previewWip =
+    watchedWip?.trim() && Number.isInteger(Number(watchedWip)) && Number(watchedWip) >= 1
+      ? Number(watchedWip)
+      : null;
 
   useEffect(() => {
     if (open) {
       reset({
         title: column?.title ?? "",
         accentColor: resolveColumnAccentHex(column?.accent_color ?? DEFAULT_COLUMN_ACCENT_HEX),
+        wipLimitText: column?.wip_limit ? String(column.wip_limit) : "",
       });
     }
   }, [open, column, reset]);
@@ -274,7 +293,13 @@ export function ColumnDialog({
     const parsed = colSchema.safeParse(values);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
-        const fieldName = issue.path[0] === "accentColor" ? "accentColor" : "title";
+        const key = issue.path[0];
+        const fieldName =
+          key === "accentColor"
+            ? "accentColor"
+            : key === "wipLimitText"
+              ? "wipLimitText"
+              : "title";
         setError(fieldName, { message: issue.message });
       }
       return;
@@ -282,6 +307,7 @@ export function ColumnDialog({
     await onSave({
       title: parsed.data.title,
       accentColor: resolveColumnAccentHex(parsed.data.accentColor),
+      wipLimit: parsed.data.wipLimitText ? Number(parsed.data.wipLimitText) : null,
     });
     onClose();
   });
@@ -359,7 +385,7 @@ export function ColumnDialog({
                           fontSize="10px"
                           px="2"
                         >
-                          0
+                          {previewWip ? `0/${previewWip}` : "0"}
                         </Badge>
                       </HStack>
                       <Text fontSize="11px" fontFamily="mono" color="shell.muted">
@@ -367,6 +393,22 @@ export function ColumnDialog({
                       </Text>
                     </Flex>
                   </Box>
+
+                  <Field.Root invalid={Boolean(errors.wipLimitText)}>
+                    <Field.Label {...modalFieldLabelProps}>
+                      Giới hạn WIP (tùy chọn — để trống nếu không giới hạn)
+                    </Field.Label>
+                    <Input
+                      {...register("wipLimitText")}
+                      {...modalInputProps}
+                      type="number"
+                      min={1}
+                      max={99}
+                      h="38px"
+                      placeholder="Ví dụ: 3 (cảnh báo khi vượt quá 3 công việc)"
+                    />
+                    <Field.ErrorText>{errors.wipLimitText?.message}</Field.ErrorText>
+                  </Field.Root>
 
                   <Field.Root invalid={Boolean(errors.accentColor)}>
                     <Field.Label {...modalFieldLabelProps}>Màu nhấn</Field.Label>

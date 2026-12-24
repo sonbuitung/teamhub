@@ -5,12 +5,40 @@ Bao gồm schema tạo/cập nhật công việc, kéo thả chuyển cột/th�
 
 from __future__ import annotations
 
+import base64
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.core.exceptions import ValidationError
 
 VALID_PRIORITIES = {"low", "medium", "high"}
+MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # 10 MB
+_SAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._\-\u00C0-\u1EF9 ]+")
+
+
+# Chuẩn hóa giới hạn WIP của cột Kanban (None = không giới hạn, hoặc số nguyên từ 1..99)
+def parse_wip_limit(raw: Any) -> int | None:
+    if raw is None or raw == "":
+        return None
+    try:
+        value = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValidationError("Giới hạn WIP phải là số nguyên từ 1 đến 99.") from exc
+    if value == 0:
+        return None
+    if value < 1 or value > 99:
+        raise ValidationError("Giới hạn WIP phải nằm trong khoảng 1 đến 99.")
+    return value
+
+
+# Làm sạch tên tệp đính kèm để ngăn path traversal và ký tự không hợp lệ
+def sanitize_attachment_filename(raw_name: str) -> str:
+    leaf = raw_name.replace("\\", "/").split("/")[-1].strip()
+    cleaned = _SAFE_FILENAME_RE.sub("_", leaf).strip(". ")
+    if not cleaned:
+        raise ValidationError("Tên tệp đính kèm không hợp lệ.")
+    return cleaned[:160]
 
 
 @dataclass
@@ -163,6 +191,7 @@ class CreateKanbanColumnRequest:
     title: str
     key: str = ""
     accent_color: str = "amber"
+    wip_limit: int | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "CreateKanbanColumnRequest":
@@ -171,7 +200,9 @@ class CreateKanbanColumnRequest:
             raise ValidationError("Vui lòng nhập tên cột trạng thái Kanban.")
         key = str(data.get("key", "")).strip().lower() or title.lower().replace(" ", "_")[:24]
         accent = str(data.get("accent_color") or data.get("accentColor") or "amber").strip()
-        return cls(title=title, key=key, accent_color=accent)
+        raw_wip = data.get("wip_limit") if "wip_limit" in data else data.get("wipLimit")
+        wip_limit = parse_wip_limit(raw_wip)
+        return cls(title=title, key=key, accent_color=accent, wip_limit=wip_limit)
 
 
 @dataclass
@@ -203,3 +234,69 @@ class CreateTaskCommentRequest:
         if not content:
             raise ValidationError("Nội dung bình luận không được để trống.")
         return cls(content=content)
+
+
+@dataclass
+class CreateSubtaskRequest:
+    """Dữ liệu yêu cầu thêm một đầu việc con (checklist item) vào công việc."""
+
+    title: str
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "CreateSubtaskRequest":
+        title = str(data.get("title", "")).strip()
+        if not title:
+            raise ValidationError("Vui lòng nhập tiêu đề công việc con.")
+        if len(title) > 200:
+            raise ValidationError("Tiêu đề công việc con tối đa 200 ký tự.")
+        return cls(title=title)
+
+
+@dataclass
+class UpdateSubtaskRequest:
+    """Dữ liệu yêu cầu sửa tiêu đề hoặc đánh dấu hoàn thành một công việc con."""
+
+    title: str | None = None
+    done: bool | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "UpdateSubtaskRequest":
+        title = str(data["title"]).strip() if "title" in data and data["title"] is not None else None
+        if title is not None and not title:
+            raise ValidationError("Tiêu đề công việc con không được để trống.")
+        if title is not None and len(title) > 200:
+            raise ValidationError("Tiêu đề công việc con tối đa 200 ký tự.")
+        done = bool(data["done"]) if "done" in data and data["done"] is not None else None
+        if title is None and done is None:
+            raise ValidationError("Cần cung cấp tiêu đề hoặc trạng thái hoàn thành để cập nhật.")
+        return cls(title=title, done=done)
+
+
+@dataclass
+class UploadAttachmentRequest:
+    """Dữ liệu tải tệp đính kèm lên công việc (dạng Base64, tối đa 10 MB)."""
+
+    filename: str
+    content_type: str
+    raw_bytes: bytes
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "UploadAttachmentRequest":
+        filename = sanitize_attachment_filename(str(data.get("filename", "")))
+        content_type = str(
+            data.get("content_type") or data.get("contentType") or "application/octet-stream"
+        ).strip() or "application/octet-stream"
+        raw_b64 = str(data.get("content_base64") or data.get("contentBase64") or "").strip()
+        if not raw_b64:
+            raise ValidationError("Nội dung tệp đính kèm không được để trống.")
+        if "," in raw_b64 and raw_b64.startswith("data:"):
+            raw_b64 = raw_b64.split(",", 1)[1]
+        try:
+            raw_bytes = base64.b64decode(raw_b64, validate=True)
+        except Exception as exc:
+            raise ValidationError("Dữ liệu mã hóa tệp đính kèm không hợp lệ.") from exc
+        if len(raw_bytes) == 0:
+            raise ValidationError("Tệp đính kèm rỗng.")
+        if len(raw_bytes) > MAX_ATTACHMENT_BYTES:
+            raise ValidationError("Kích thước tệp đính kèm vượt quá giới hạn 10 MB.")
+        return cls(filename=filename, content_type=content_type, raw_bytes=raw_bytes)

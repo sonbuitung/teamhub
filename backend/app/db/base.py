@@ -67,7 +67,8 @@ CREATE TABLE IF NOT EXISTS kanban_columns (
     position INTEGER NOT NULL,
     key VARCHAR(32) NOT NULL,
     title VARCHAR(80) NOT NULL,
-    accent_color VARCHAR(16) NOT NULL DEFAULT 'amber'
+    accent_color VARCHAR(16) NOT NULL DEFAULT 'amber',
+    wip_limit INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS tasks (
@@ -82,6 +83,9 @@ CREATE TABLE IF NOT EXISTS tasks (
     assignee_name VARCHAR(120) NOT NULL,
     deadline VARCHAR(32) NOT NULL,
     labels JSONB NOT NULL DEFAULT '[]'::jsonb,
+    subtasks JSONB NOT NULL DEFAULT '[]'::jsonb,
+    attachments JSONB NOT NULL DEFAULT '[]'::jsonb,
+    activities JSONB NOT NULL DEFAULT '[]'::jsonb,
     is_completed BOOLEAN NOT NULL DEFAULT FALSE,
     created_by VARCHAR(64) NOT NULL REFERENCES users(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -236,6 +240,7 @@ class KanbanColumnEntity:
     key: str
     title: str
     accent_color: str = "amber"
+    wip_limit: int | None = None
 
 
 @dataclass
@@ -253,6 +258,9 @@ class TaskEntity:
     assignee_name: str = "Chưa phân công"
     deadline: str = "2025-05-28"
     labels: list[str] = field(default_factory=list)
+    subtasks: list[dict[str, Any]] = field(default_factory=list)
+    attachments: list[dict[str, Any]] = field(default_factory=list)
+    activities: list[dict[str, Any]] = field(default_factory=list)
     is_completed: bool = False
     created_by: str = "user-hoang-long"
     created_at: str = "2026-05-18T09:00:00Z"
